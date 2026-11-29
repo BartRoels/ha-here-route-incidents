@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import logging
 import time
+from typing import Any
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -83,6 +85,10 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             update_interval=self._interval_from(entry),
         )
         self._force = False
+        self._usage_store: Store[dict[str, Any]] = Store(
+            hass, 1, f"{DOMAIN}.{entry.entry_id}.requests"
+        )
+        self._usage: dict[str, Any] = {"month": "", "count": 0}
         self._last_manual: float | None = None
         self._client = client
         self._origin = (
@@ -93,6 +99,33 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             entry.data[CONF_DESTINATION_LATITUDE],
             entry.data[CONF_DESTINATION_LONGITUDE],
         )
+
+    @staticmethod
+    def _this_month() -> str:
+        return dt_util.now().strftime("%Y-%m")
+
+    async def async_load_usage(self) -> None:
+        """Load the saved request counter (survives restarts)."""
+        stored = await self._usage_store.async_load()
+        if isinstance(stored, dict) and isinstance(stored.get("count"), int):
+            self._usage = {"month": str(stored.get("month", "")), "count": stored["count"]}
+
+    @property
+    def requests_this_month(self) -> int:
+        """HERE requests made by this route in the current calendar month."""
+        if self._usage["month"] != self._this_month():
+            return 0
+        return int(self._usage["count"])
+
+    def _count_request(self) -> None:
+        month = self._this_month()
+        if self._usage["month"] != month:
+            self._usage = {"month": month, "count": 0}
+        self._usage["count"] += 1
+        self._usage_store.async_delay_save(lambda: dict(self._usage), 30)
+
+    async def async_remove_usage(self) -> None:
+        await self._usage_store.async_remove()
 
     @staticmethod
     def _interval_from(entry: ConfigEntry) -> timedelta | None:
@@ -157,6 +190,7 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
         # The very first refresh and manual refreshes always query.
         if self.data is not None and not self._force and not self._in_active_window():
             return self.data
+        self._count_request()
         try:
             route = await self._client.async_get_route(self._origin, self._destination)
         except HereAuthError as err:

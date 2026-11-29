@@ -87,6 +87,21 @@ SENSORS: tuple[HereSensorDescription, ...] = (
 )
 
 
+class RequestsThisMonthSensor(HereRouteEntity, SensorEntity):
+    """How many HERE requests this route has made this calendar month."""
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_native_unit_of_measurement = "requests"
+
+    def __init__(self, coordinator: HereRouteCoordinator) -> None:
+        super().__init__(coordinator, "requests_this_month")
+
+    @property
+    def native_value(self) -> int:
+        return self.coordinator.requests_this_month
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: HereRouteConfigEntry,
@@ -94,7 +109,12 @@ async def async_setup_entry(
 ) -> None:
     """Set up the sensors."""
     coordinator = entry.runtime_data
-    async_add_entities(HereRouteSensor(coordinator, desc) for desc in SENSORS)
+    async_add_entities(
+        [
+            *(HereRouteSensor(coordinator, desc) for desc in SENSORS),
+            RequestsThisMonthSensor(coordinator),
+        ]
+    )
 
 
 class HereRouteSensor(HereRouteEntity, SensorEntity):

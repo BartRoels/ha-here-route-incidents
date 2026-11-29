@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.1.7] - 2026-11-29
+
+### Added
+- *HERE requests this month* diagnostic sensor per route (persistent counter, resets each calendar month)
+
 ## [0.1.6] - 2026-11-29
 
 ### Added

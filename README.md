@@ -19,6 +19,7 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `sensor.<name>_traffic_delay` | Sensor | Minutes lost to traffic (duration with traffic minus duration without) |
 | `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
+| `sensor.<name>_here_requests_this_month` | Sensor (diagnostic) | HERE requests this route has made in the current calendar month. Survives restarts, resets on the 1st |
 | `button.<name>_refresh` | Button | Queries HERE once, right now (see [Keeping the cost low](#keeping-the-cost-low)) |
 
 ### Settings as entities
@@ -97,7 +98,8 @@ To stay well inside the free plan:
 6. **Only add the routes you need.** Every route is its own request on every refresh.
 7. **Disable a route you do not use for a while** (**Disable** on its entry): a disabled entry makes no requests.
 8. **Mind the side effects.** Starting or restarting Home Assistant, adding a route and reloading the integration each make one request per route.
-9. **Use a separate key and a usage alert.** A separate API key per purpose lets you see what uses the quota. Check your usage in your HERE account now and then, and set a usage alert if HERE offers one for your plan, so a wrong interval can never run up costs.
+9. **Watch your usage.** Each route has a *HERE requests this month* sensor. Add them together for the total of this integration (it does not include other apps on the same key, so HERE's usage dashboard stays the source of truth).
+10. **Use a separate key and a usage alert.** A separate API key per purpose lets you see what uses the quota. In your HERE account, open **Billing & Usage** for the usage report and set a usage alert (for example at 80% of the free quota), so a wrong interval can never run up costs.
 
 ## Check your route first
 

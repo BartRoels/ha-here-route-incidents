@@ -30,6 +30,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: HereRouteConfigEntry) ->
     """Set up HERE Route Incidents from a config entry."""
     client = HereRouteClient(async_get_clientsession(hass), entry.data[CONF_API_KEY])
     coordinator = HereRouteCoordinator(hass, entry, client)
+    await coordinator.async_load_usage()
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
@@ -46,3 +47,12 @@ async def _async_options_updated(hass: HomeAssistant, entry: HereRouteConfigEntr
 async def async_unload_entry(hass: HomeAssistant, entry: HereRouteConfigEntry) -> bool:
     """Unload a config entry."""
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: HereRouteConfigEntry) -> None:
+    """Delete the saved request counter when the route is removed."""
+    from homeassistant.helpers.storage import Store
+
+    from .const import DOMAIN
+
+    await Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.requests").async_remove()
