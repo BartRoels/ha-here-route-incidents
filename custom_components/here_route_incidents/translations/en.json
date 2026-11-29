@@ -41,19 +41,19 @@
     "step": {
       "init": {
         "title": "Polling and disruption settings",
-        "description": "Every refresh uses one HERE request. Requests are only made during the morning and evening periods.",
+        "description": "Every refresh uses one HERE request. Requests are only made inside block 1 and block 2 (by default morning and afternoon).",
         "data": {
           "auto_refresh": "Refresh automatically",
           "scan_interval": "Refresh interval",
           "delay_threshold": "Disruption threshold",
           "weekdays_only": "Weekdays only",
           "include_roadworks": "Count roadworks as incidents",
-          "morning_enabled": "Morning period enabled",
-          "morning_from": "Morning from",
-          "morning_until": "Morning until",
-          "evening_enabled": "Evening period enabled",
-          "evening_from": "Evening from",
-          "evening_until": "Evening until"
+          "morning_enabled": "Block 1 enabled",
+          "morning_from": "Block 1 from",
+          "morning_until": "Block 1 until",
+          "evening_enabled": "Block 2 enabled",
+          "evening_from": "Block 2 from",
+          "evening_until": "Block 2 until"
         },
         "data_description": {
           "auto_refresh": "Off = no timer: HERE is only queried at start-up and when you press the refresh button (cheapest).",
@@ -61,12 +61,12 @@
           "delay_threshold": "The Disruption sensor turns on when there is an incident and traffic costs at least this many minutes.",
           "weekdays_only": "No requests on Saturday and Sunday. The last values are kept.",
           "include_roadworks": "Off by default: planned roadworks (some last for months) are counted in the roadworks sensor only, so the incident and disruption sensors stay meaningful.",
-          "morning_from": "Outside the morning and evening periods no requests are made and the last values are kept.",
+          "morning_from": "Outside block 1 and block 2 no requests are made and the last values are kept.",
           "morning_until": "Requests are made on the refresh interval.",
-          "evening_from": "Start of the evening period.",
-          "evening_until": "If an end is earlier than its start the period runs past midnight.",
-          "morning_enabled": "Off = no requests in the morning.",
-          "evening_enabled": "Off = no requests in the evening."
+          "evening_from": "Start of block 2.",
+          "evening_until": "If an end is earlier than its start the block runs past midnight.",
+          "morning_enabled": "Off = no requests in block 1.",
+          "evening_enabled": "Off = no requests in block 2."
         }
       }
     }
@@ -129,10 +129,10 @@
         "name": "Count roadworks as incidents"
       },
       "morning_enabled": {
-        "name": "Morning period enabled"
+        "name": "Block 1 enabled"
       },
       "evening_enabled": {
-        "name": "Evening period enabled"
+        "name": "Block 2 enabled"
       }
     },
     "number": {
@@ -145,16 +145,16 @@
     },
     "time": {
       "morning_from": {
-        "name": "Morning from"
+        "name": "Block 1 from"
       },
       "morning_until": {
-        "name": "Morning until"
+        "name": "Block 1 until"
       },
       "evening_from": {
-        "name": "Evening from"
+        "name": "Block 2 from"
       },
       "evening_until": {
-        "name": "Evening until"
+        "name": "Block 2 until"
       }
     }
   }

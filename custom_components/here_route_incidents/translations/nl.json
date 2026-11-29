@@ -41,19 +41,19 @@
     "step": {
       "init": {
         "title": "Instellingen voor opvraging en verstoring",
-        "description": "Elke verversing gebruikt één HERE-aanvraag. Aanvragen gebeuren enkel in de ochtend- en avondperiode.",
+        "description": "Elke verversing gebruikt één HERE-aanvraag. Aanvragen gebeuren enkel binnen blok 1 en blok 2 (standaard ochtend en namiddag).",
         "data": {
           "auto_refresh": "Automatisch verversen",
           "scan_interval": "Verversingsinterval",
           "delay_threshold": "Drempel voor verstoring",
           "weekdays_only": "Alleen weekdagen",
           "include_roadworks": "Wegenwerken als incident tellen",
-          "morning_enabled": "Ochtendperiode actief",
-          "morning_from": "Ochtend vanaf",
-          "morning_until": "Ochtend tot",
-          "evening_enabled": "Avondperiode actief",
-          "evening_from": "Avond vanaf",
-          "evening_until": "Avond tot"
+          "morning_enabled": "Blok 1 actief",
+          "morning_from": "Blok 1 vanaf",
+          "morning_until": "Blok 1 tot",
+          "evening_enabled": "Blok 2 actief",
+          "evening_from": "Blok 2 vanaf",
+          "evening_until": "Blok 2 tot"
         },
         "data_description": {
           "auto_refresh": "Uit = geen timer: HERE wordt enkel bij het opstarten en via de verversknop bevraagd (zuinigst).",
@@ -61,12 +61,12 @@
           "delay_threshold": "De sensor Verstoring gaat aan bij een incident én minstens zoveel minuten vertraging door verkeer.",
           "weekdays_only": "Geen aanvragen op zaterdag en zondag. De laatste waarden blijven staan.",
           "include_roadworks": "Standaard uit: geplande wegenwerken (sommige duren maanden) tellen enkel mee in de sensor voor wegenwerken, zodat de sensoren voor incident en verstoring bruikbaar blijven.",
-          "morning_from": "Buiten de ochtend- en avondperiode worden geen aanvragen gedaan en blijven de laatste waarden staan.",
+          "morning_from": "Buiten blok 1 en blok 2 worden geen aanvragen gedaan en blijven de laatste waarden staan.",
           "morning_until": "Aanvragen gebeuren op het ingestelde verversingsinterval.",
-          "evening_from": "Het begin van de avondperiode.",
-          "evening_until": "Is een einde vroeger dan het begin, dan loopt de periode door na middernacht.",
-          "morning_enabled": "Uit = in de ochtend geen aanvragen.",
-          "evening_enabled": "Uit = in de avond geen aanvragen."
+          "evening_from": "Het begin van blok 2.",
+          "evening_until": "Is een einde vroeger dan het begin, dan loopt het blok door na middernacht.",
+          "morning_enabled": "Uit = in blok 1 geen aanvragen.",
+          "evening_enabled": "Uit = in blok 2 geen aanvragen."
         }
       }
     }
@@ -129,10 +129,10 @@
         "name": "Wegenwerken als incident tellen"
       },
       "morning_enabled": {
-        "name": "Ochtendperiode actief"
+        "name": "Blok 1 actief"
       },
       "evening_enabled": {
-        "name": "Avondperiode actief"
+        "name": "Blok 2 actief"
       }
     },
     "number": {
@@ -145,16 +145,16 @@
     },
     "time": {
       "morning_from": {
-        "name": "Ochtend vanaf"
+        "name": "Blok 1 vanaf"
       },
       "morning_until": {
-        "name": "Ochtend tot"
+        "name": "Blok 1 tot"
       },
       "evening_from": {
-        "name": "Avond vanaf"
+        "name": "Blok 2 vanaf"
       },
       "evening_until": {
-        "name": "Avond tot"
+        "name": "Blok 2 tot"
       }
     }
   }

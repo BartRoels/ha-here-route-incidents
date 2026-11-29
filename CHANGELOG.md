@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.3.1] - 2026-11-29
+
+### Changed
+- The morning and evening periods are now called *Block 1* and *Block 2* (names and documentation only). Existing settings keep working. Entity ids that were already created keep their old names (for example `..._morning_period_enabled`) and only the displayed name changes; rename them in the entity settings if you like
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
