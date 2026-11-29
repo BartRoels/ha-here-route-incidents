@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.6.1] - 2026-11-29
+
+### Changed
+- *Alternative routes* now defaults to 1, so *Best route* works out of the box (set 0 to turn off)
+
 ## [0.6.0] - 2026-11-29
 
 ### Added

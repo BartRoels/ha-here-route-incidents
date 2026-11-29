@@ -79,7 +79,7 @@ Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ �
 | Block 2 enabled | on | Off = no requests in block 2 |
 | Block 2 from / until | 15:00–19:00 | Same for block 2 (by default the afternoon commute). Outside block 1 and block 2 no requests are made and the last values are kept |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
-| Alternative routes | 0 (off) | Also asks HERE for up to 2 other routes, so the best route can be named and compared. May count as extra HERE transactions, check your HERE usage dashboard |
+| Alternative routes | 1 | Also asks HERE for this many other routes (0 = off, max 2), so the best route can be named and compared. May count as extra HERE transactions, check your HERE usage dashboard |
 | Preferred route | empty | Roads of your usual route, for example `E40`. *Reroute advised* turns on when the best route does not contain them |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
@@ -146,7 +146,7 @@ Good to know: Google shows the incidents as numbered stops and snaps each one to
 
 ## Best route and alternatives
 
-Set *Alternative routes* to 1 or 2 and HERE also returns other routes. `sensor.<name>_best_route` then shows the roads of the fastest one, and its `alternatives` attribute lists the others with their extra minutes. Fill in *Preferred route* (for example `E40`) to get `binary_sensor.<name>_reroute_advised`. Use `scripts/test_alternatives.py` first to see what HERE returns for your trip.
+With *Alternative routes* at 1 (default) or 2, HERE also returns other routes. `sensor.<name>_best_route` then shows the roads of the fastest one, and its `alternatives` attribute lists the others with their extra minutes. Fill in *Preferred route* (for example `E40`) to get `binary_sensor.<name>_reroute_advised`. Use `scripts/test_alternatives.py` first to see what HERE returns for your trip.
 
 A card like the Waze one (route name, roads in blue, travel time on the right) with a Tile card plus a template, or with the Mushroom template card:
 
@@ -172,7 +172,7 @@ name: Home to work
 vertical: false
 ```
 
-Replace `home_to_work` with your route name. Alternatives may use extra HERE transactions, so the option is off by default.
+Replace `home_to_work` with your route name. Alternatives may use extra HERE transactions (unconfirmed). Set the option to 0 to turn them off.
 
 ## Example: notify when your commute is disrupted
 

@@ -69,7 +69,7 @@
           "evening_until": "If an end is earlier than its start the block runs past midnight.",
           "morning_enabled": "Off = no requests in block 1.",
           "evening_enabled": "Off = no requests in block 2.",
-          "alternative_routes": "0 = off. Also asks HERE for this many other routes and shows the best route by name (for example \"via E40, E19\"). Check first whether this costs extra requests.",
+          "alternative_routes": "0 = off. Also asks HERE for this many other routes (default 1) and shows the best route by name, for example \"via E40, E19\". May cost extra requests.",
           "preferred_route": "The roads of your usual route, for example \"E40\". \"Reroute advised\" turns on when the best route does not contain them."
         }
       }

@@ -69,7 +69,7 @@
           "evening_until": "Is een einde vroeger dan het begin, dan loopt het blok door na middernacht.",
           "morning_enabled": "Uit = in blok 1 geen aanvragen.",
           "evening_enabled": "Uit = in blok 2 geen aanvragen.",
-          "alternative_routes": "0 = uit. Vraagt HERE ook om dit aantal andere routes en toont de beste route met naam (bijvoorbeeld \"via E40, E19\"). Controleer eerst of dit extra aanvragen kost.",
+          "alternative_routes": "0 = uit. Vraagt HERE ook om dit aantal andere routes (standaard 1) en toont de beste route met naam, bijvoorbeeld \"via E40, E19\". Kan extra aanvragen kosten.",
           "preferred_route": "De wegen van je gewone route, bijvoorbeeld \"E40\". \"Omleiding aangeraden\" gaat aan als de beste route die niet bevat."
         }
       }
