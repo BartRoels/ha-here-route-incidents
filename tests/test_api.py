@@ -357,3 +357,21 @@ def test_route_points_are_collected_from_the_response():
     result = api.parse_route_response({"routes": [{"sections": [section]}]})
     assert len(result.route_points) == 3
     assert result.route_points[0][2] == 0.0 and result.route_points[-1][2] > 0
+
+
+def test_route_url_fits_state_limit_and_keeps_severe_incidents():
+    incs = [
+        _incident(50.0 + i / 50, 4.0 + i / 50, float(i + 2), "critical" if i == 0 else "low")
+        for i in range(8)
+    ]
+    url = api.google_maps_route_url(
+        (50.12345, 4.12345), (50.54321, 4.54321), _points(), incs, max_length=255
+    )
+    assert len(url) <= 255
+    assert "%7C" not in url and "travelmode" not in url
+    assert "waypoints=50.00000,4.00000" in url or "50.00000,4.00000" in url  # critical one kept
+
+
+def test_route_url_without_limit_is_unchanged_format():
+    url = api.google_maps_route_url((50.0, 4.0), (50.1, 4.1), _points(), [])
+    assert "travelmode=driving" in url and "%7C" in url

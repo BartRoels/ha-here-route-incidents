@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.5.0] - 2026-11-29
+
+### Added
+- *Google Maps route* sensor: the directions link as the entity state (compact, at most 255 characters, so it drops waypoints until it fits). Disabled by default because the link contains the route's start and end coordinates and states are stored in the history
+
 ## [0.4.0] - 2026-11-29
 
 ### Added

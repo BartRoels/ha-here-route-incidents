@@ -139,12 +139,17 @@ def google_maps_route_url(
     route_points: list[tuple[float, float, float]],
     incidents: list["Incident"],
     max_waypoints: int = GOOGLE_MAPS_MAX_WAYPOINTS,
+    max_length: int | None = None,
 ) -> str:
     """Google Maps directions link for the route, with the incidents as stops.
 
     The incidents (most severe first, up to five) are waypoints. The remaining
     waypoints are points spread along HERE's route, so Google follows that road
     and not its own preferred one. Google Maps allows at most nine waypoints.
+
+    With max_length (for example 255, the limit of a Home Assistant state) the
+    link is written compactly and waypoints are dropped until it fits: first the
+    route points, then the least severe incidents.
     """
     located = [i for i in incidents if i.latitude is not None and i.longitude is not None]
     located.sort(
@@ -153,11 +158,12 @@ def google_maps_route_url(
             i.distance_km or 0.0,
         )
     )
-    chosen = located[: min(5, max_waypoints)]
-    stops: list[tuple[float, float, float]] = [
-        (i.latitude, i.longitude, i.distance_km or 0.0) for i in chosen  # type: ignore[misc]
+    # (lat, lon, km from start, is_incident), incidents in severity order
+    chosen = [
+        (i.latitude, i.longitude, i.distance_km or 0.0, True)  # type: ignore[misc]
+        for i in located[: min(5, max_waypoints)]
     ]
-
+    stops = list(chosen)
     anchors = min(4, max_waypoints - len(stops))
     if anchors > 0 and len(route_points) > 2:
         total = route_points[-1][2]
@@ -165,16 +171,35 @@ def google_maps_route_url(
             target = total * n / (anchors + 1)
             lat, lon, dist = min(route_points, key=lambda p: abs(p[2] - target))
             if all(abs(dist - s[2]) > 1.0 for s in stops):  # not next to an incident
-                stops.append((lat, lon, dist))
+                stops.append((lat, lon, dist, False))
 
-    stops.sort(key=lambda s: s[2])
-    url = (
-        "https://www.google.com/maps/dir/?api=1&travelmode=driving"
-        f"&origin={_coord(*origin)}&destination={_coord(*destination)}"
-    )
-    if stops:
-        url += "&waypoints=" + "%7C".join(_coord(s[0], s[1]) for s in stops)
-    return url
+    def render(items: list[tuple[float, float, float, bool]]) -> str:
+        ordered = sorted(items, key=lambda s: s[2])
+        if max_length is None:
+            url = (
+                "https://www.google.com/maps/dir/?api=1&travelmode=driving"
+                f"&origin={_coord(*origin)}&destination={_coord(*destination)}"
+            )
+            sep = "%7C"
+        else:  # compact: driving is Google's default, "|" is not escaped
+            url = (
+                "https://www.google.com/maps/dir/?api=1"
+                f"&origin={_coord(*origin)}&destination={_coord(*destination)}"
+            )
+            sep = "|"
+        if ordered:
+            url += "&waypoints=" + sep.join(_coord(s[0], s[1]) for s in ordered)
+        return url
+
+    if max_length is not None:
+        # Drop route points first, then the least severe incidents.
+        while len(render(stops)) > max_length and stops:
+            extras = [s for s in stops if not s[3]]
+            if extras:
+                stops.remove(extras[-1])
+            else:
+                stops.pop()  # last in severity order = least severe
+    return render(stops)
 
 
 # --------------------------------------------------------------------------

@@ -24,6 +24,7 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
 | `sensor.<name>_here_requests_this_month` | Sensor (diagnostic) | HERE requests this route has made in the current calendar month. Survives restarts, resets on the 1st |
+| `sensor.<name>_google_maps_route` | Sensor (disabled by default) | The Google Maps directions link as the sensor state, see [Google Maps links](#where-are-the-incidents-google-maps-links) |
 | `button.<name>_refresh` | Button | Queries HERE once, right now (see [Keeping the cost low](#keeping-the-cost-low)) |
 
 ### Settings as entities
@@ -129,7 +130,9 @@ HERE gives a position for each incident, not a street name. The integration turn
 - **Per incident:** every entry in the `incidents` and `roadworks` attributes has a `maps_url` that opens that spot in Google Maps.
 - **Whole route:** the `route_map_url` attribute of the *Incident on route* sensor opens Google Maps directions from your start to your destination, with the incidents as stops (most severe first, up to five). Google Maps allows nine waypoints in a link, so the remaining ones are spread along HERE's route to make Google follow the same road.
 
-Good to know: Google shows the incidents as numbered stops and snaps each one to the nearest road, so on a motorway a stop can land on a parallel road or ramp and the suggested route can differ slightly from HERE's. The link is a way to see where things are, not a replacement for navigation. `route_map_url` contains your route's start and end coordinates, so it is not stored in the Home Assistant history. Think about that before you send it to others (see [Privacy and security](#privacy-and-security)).
+- **As an entity state:** the sensor `sensor.<name>_google_maps_route` has the link as its state, so you can show it on a dashboard or read it with `states(...)`. It is **disabled by default**: the link contains your route's start and end coordinates and a state is stored in the Home Assistant history. Enable it under **Settings → Devices & services → HERE Route Incidents → entities** (or the entity's settings), and consider excluding it from the recorder. Home Assistant states hold at most 255 characters, so this version of the link is compact and drops waypoints until it fits (route points first, then the least severe incidents). The `route_map_url` attribute keeps all nine waypoints.
+
+Good to know: Google shows the incidents as numbered stops and snaps each one to the nearest road, so on a motorway a stop can land on a parallel road or ramp and the suggested route can differ slightly from HERE's. The link is a way to see where things are, not a replacement for navigation. `route_map_url` contains your route's start and end coordinates, so the attribute is not stored in the Home Assistant history. Think about that before you send it to others (see [Privacy and security](#privacy-and-security)).
 
 ## Example: notify when your commute is disrupted
 
@@ -166,7 +169,7 @@ One request per refresh (per route) to `https://router.hereapi.com/v8/routes` wi
 - **Your home address:** the integration never asks for or stores an address, only coordinates, and only in your own Home Assistant configuration. The setup form prefills the origin with your Home Assistant home location, locally. The repository, its history and the examples contain no personal coordinates (examples use HERE's own Berlin sample).
 - **Do not use your exact front door.** Incident detection works the same from the nearest junction or the end of your street. Use a point a few hundred metres away and HERE never receives your exact home location.
 - **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it. Home Assistant backups contain them.
-- **Entity attributes** show positions of incidents on the route. The one exception is `route_map_url`, which contains your start and end coordinates. It is excluded from the recorder, but anyone who sees the link or the attribute sees them.
+- **Entity attributes** show positions of incidents on the route. The exceptions are `route_map_url` and the *Google Maps route* sensor, which contain your start and end coordinates. The attribute is excluded from the recorder, and the sensor is disabled by default because its state would be stored in the history. Anyone who sees the link sees the coordinates.
 - **Logs:** error messages never contain the API key, the request URL or your coordinates. When you share logs or open an issue, still check them first.
 - **Use a separate HERE API key** for this integration and keep the request budget low (see [Keeping the cost low](#keeping-the-cost-low)).
 - **Do not commit** raw responses saved with `--save`: they contain your route geometry. The repository ignores the usual file names.

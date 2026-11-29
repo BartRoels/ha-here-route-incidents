@@ -18,6 +18,7 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
 from . import HereRouteConfigEntry
+from .api import google_maps_route_url
 from .const import SEVERITY_OPTIONS
 from .coordinator import HereRouteCoordinator, HereRouteData
 from .entity import HereRouteEntity
@@ -102,6 +103,37 @@ class RequestsThisMonthSensor(HereRouteEntity, SensorEntity):
         return self.coordinator.requests_this_month
 
 
+class RouteMapSensor(HereRouteEntity, SensorEntity):
+    """The Google Maps directions link for the route as the sensor state.
+
+    Home Assistant states hold at most 255 characters, so the link is compact
+    and drops waypoints until it fits. Disabled by default: the link contains
+    the route's start and end coordinates, and states are stored in the history.
+    """
+
+    _attr_entity_registry_enabled_default = False
+    _unrecorded_attributes = frozenset({"waypoints"})
+
+    def __init__(self, coordinator: HereRouteCoordinator) -> None:
+        super().__init__(coordinator, "route_map")
+
+    @property
+    def native_value(self) -> str:
+        data = self.coordinator.data
+        return google_maps_route_url(
+            self.coordinator.origin,
+            self.coordinator.destination,
+            data.route.route_points,
+            data.incidents,
+            max_length=255,
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, int]:
+        url = self.native_value
+        return {"waypoints": url.count("|") + 1 if "waypoints=" in url else 0}
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: HereRouteConfigEntry,
@@ -113,6 +145,7 @@ async def async_setup_entry(
         [
             *(HereRouteSensor(coordinator, desc) for desc in SENSORS),
             RequestsThisMonthSensor(coordinator),
+            RouteMapSensor(coordinator),
         ]
     )
 

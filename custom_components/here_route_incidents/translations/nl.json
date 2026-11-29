@@ -111,6 +111,9 @@
       },
       "requests_this_month": {
         "name": "HERE-aanvragen deze maand"
+      },
+      "route_map": {
+        "name": "Google Maps-route"
       }
     },
     "button": {
