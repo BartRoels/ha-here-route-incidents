@@ -57,7 +57,7 @@ Go to **Settings → Devices & Services → Add Integration** and search for **H
 |---|---|
 | **Name** | For example "Commute Home to Work" |
 | **HERE API key** | See [Get a HERE API key](#get-a-here-api-key). Masked in the form |
-| **Origin latitude / longitude** | Decimal degrees, for example `51.05` and `3.72`. Prefilled with your Home Assistant home location |
+| **Origin latitude / longitude** | Decimal degrees, for example `52.5308` and `13.3847`. Prefilled with your Home Assistant home location |
 | **Destination latitude / longitude** | Decimal degrees. In Google Maps, right-click a place and click the coordinates at the top of the menu to copy them |
 
 The setup form makes one real request to HERE to check the key and the route. Add one entry per route. For a round trip, add the reverse direction as a second entry. Each route has its own options.
@@ -114,7 +114,7 @@ Incident data depends on HERE's coverage of your region. Before installing, you 
 ```bash
 pip install aiohttp
 export HERE_API_KEY="your key"   # see "Get a HERE API key"
-python3 scripts/test_route.py --origin 51.05,3.72 --destination 50.85,4.35
+python3 scripts/test_route.py --origin 52.5308,13.3847 --destination 52.5264,13.3686
 ```
 
 Use your own coordinates. The script prints the travel time with and without traffic and every incident on the route. No coordinates or keys are stored in this repository.
@@ -147,10 +147,14 @@ One request per refresh (per route) to `https://router.hereapi.com/v8/routes` wi
 ## Privacy and security
 
 - **What is sent to HERE:** your API key and the origin and destination coordinates of each route, on every refresh, over HTTPS to `router.hereapi.com`. Nothing else leaves your Home Assistant.
-- **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it.
-- **Incident coordinates** in the entity attributes are positions of incidents on the route, not your start or end point.
+- **Your home address:** the integration never asks for or stores an address, only coordinates, and only in your own Home Assistant configuration. The setup form prefills the origin with your Home Assistant home location, locally. The repository, its history and the examples contain no personal coordinates (examples use HERE's own Berlin sample).
+- **Do not use your exact front door.** Incident detection works the same from the nearest junction or the end of your street. Use a point a few hundred metres away and HERE never receives your exact home location.
+- **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it. Home Assistant backups contain them.
+- **Entity attributes** show positions of incidents on the route, not your start or end point.
+- **Logs:** error messages never contain the API key, the request URL or your coordinates. When you share logs or open an issue, still check them first.
 - **Use a separate HERE API key** for this integration and keep the request budget low (see [Keeping the cost low](#keeping-the-cost-low)).
 - **Do not commit** raw responses saved with `--save`: they contain your route geometry. The repository ignores the usual file names.
+- **Taking screenshots or sharing a dashboard?** The route name you chose is shown there. Pick a name that does not reveal an address.
 
 ## Limitations
 

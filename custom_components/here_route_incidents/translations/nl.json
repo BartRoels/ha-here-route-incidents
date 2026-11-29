@@ -15,8 +15,8 @@
         "data_description": {
           "name": "Bijvoorbeeld \"Woon-werk heen\".",
           "api_key": "Vooraf ingevuld als er al een HERE Travel Time-item bestaat. Een gratis HERE API-sleutel volstaat.",
-          "origin_latitude": "Decimale graden, bv. 51.05. Voorgevuld met je thuislocatie.",
-          "destination_latitude": "Decimale graden, bv. 50.85. Rechtsklik in Google Maps om de coördinaten te kopiëren."
+          "origin_latitude": "Decimale graden, bv. 52.5308. Voorgevuld met je thuislocatie.",
+          "destination_latitude": "Decimale graden, bv. 52.5264. Rechtsklik in Google Maps om de coördinaten te kopiëren."
         }
       },
       "reauth_confirm": {

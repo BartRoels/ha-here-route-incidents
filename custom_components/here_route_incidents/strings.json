@@ -15,8 +15,8 @@
         "data_description": {
           "name": "For example \"Commute Home to Work\".",
           "api_key": "Prefilled when a HERE Travel Time entry already exists. A free HERE API key works.",
-          "origin_latitude": "Decimal degrees, e.g. 51.05. Prefilled with your home location.",
-          "destination_latitude": "Decimal degrees, e.g. 50.85. Right-click a place in Google Maps to copy its coordinates."
+          "origin_latitude": "Decimal degrees, e.g. 52.5308. Prefilled with your home location.",
+          "destination_latitude": "Decimal degrees, e.g. 52.5264. Right-click a place in Google Maps to copy its coordinates."
         }
       },
       "reauth_confirm": {

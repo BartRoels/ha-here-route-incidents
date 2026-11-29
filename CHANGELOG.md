@@ -3,7 +3,12 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## Unreleased
+## [0.2.1] - 2026-11-29
+
+### Security
+- HTTP error messages from HERE no longer include the response body (it can echo your coordinates into logs), only HERE's error code and title
+- Example coordinates in the docs and form hints are HERE's Berlin sample, not locations in Belgium
+- README: privacy section covers home address, backups, logs and a tip to use a point near, not at, your front door
 
 ### Added
 - Integration icon (`assets/icon.svg`, PNG copy in `custom_components/here_route_incidents/brand/icon.png`) shown in the README

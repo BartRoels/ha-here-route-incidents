@@ -275,3 +275,31 @@ def test_client_network_error_does_not_leak_the_api_key():
         _run(_client(session).async_get_route((1, 1), (2, 2)))
     assert "SECRET-KEY-123" not in str(excinfo.value)
     assert "apiKey" not in str(excinfo.value)
+
+
+def test_http_error_never_contains_coordinates():
+    """A 400 body that echoes the coordinates must not end up in the message."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    body = {
+        "title": "Malformed request",
+        "code": "E605001",
+        "cause": "Invalid origin 51.12345,3.98765",
+    }
+    response = MagicMock()
+    response.status = 400
+    response.json = AsyncMock(return_value=body)
+    response.text = AsyncMock(return_value=str(body))
+    response.__aenter__ = AsyncMock(return_value=response)
+    response.__aexit__ = AsyncMock(return_value=False)
+    session = MagicMock()
+    session.get = MagicMock(return_value=response)
+
+    client = api.HereRouteClient(session, "SECRETKEY")
+    with pytest.raises(api.HereApiError) as err:
+        _run(client.async_get_route((51.12345, 3.98765), (50.1, 4.1)))
+    message = str(err.value)
+    assert "51.12345" not in message
+    assert "3.98765" not in message
+    assert "SECRETKEY" not in message
+    assert "400" in message and "E605001" in message

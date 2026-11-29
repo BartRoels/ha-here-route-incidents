@@ -11,6 +11,7 @@ traffic, and the traffic incidents that sit on the route itself.
 from __future__ import annotations
 
 import asyncio
+import re
 import math
 from dataclasses import dataclass, field
 from typing import Any
@@ -289,6 +290,25 @@ def _build_incident(key: str, raw: dict[str, Any]) -> Incident:
 # --------------------------------------------------------------------------
 
 
+async def _describe_error(response: aiohttp.ClientResponse) -> str:
+    """Short error text. Only HERE's code and title: never the raw body, which
+    can echo the origin and destination coordinates into logs."""
+    text = f"HERE returned HTTP {response.status}"
+    try:
+        body = await response.json()
+    except (aiohttp.ClientError, ValueError):
+        return text
+    if isinstance(body, dict):
+        details = [
+            re.sub(r"[^\w .:/-]", "", str(body[key]))[:80]
+            for key in ("code", "title")
+            if isinstance(body.get(key), (str, int))
+        ]
+        if details:
+            text += f" ({', '.join(details)})"
+    return text
+
+
 class HereRouteClient:
     """Small async client for the HERE Routing API v8."""
 
@@ -319,8 +339,7 @@ class HereRouteClient:
                 if response.status == 429:
                     raise HereRateLimitError("HERE rate limit or quota reached")
                 if response.status >= 400:
-                    body = (await response.text())[:200]
-                    raise HereApiError(f"HERE returned HTTP {response.status}: {body}")
+                    raise HereApiError(await _describe_error(response))
                 data = await response.json()
         except asyncio.TimeoutError as err:
             raise HereApiError("HERE request timed out") from err
