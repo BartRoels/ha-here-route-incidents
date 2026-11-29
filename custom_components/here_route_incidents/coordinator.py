@@ -6,7 +6,8 @@ import logging
 import time
 from typing import Any
 from dataclasses import dataclass, replace
-from datetime import datetime, time, timedelta
+from datetime import datetime, timedelta
+from datetime import time as dt_time
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -51,7 +52,7 @@ from .const import (
 _LOGGER = logging.getLogger(__name__)
 
 
-def _in_window(current: time, start_raw: str, end_raw: str) -> bool:
+def _in_window(current: dt_time, start_raw: str, end_raw: str) -> bool:
     """True when current is inside start..end (inclusive). Handles past-midnight."""
     start = dt_util.parse_time(str(start_raw))
     end = dt_util.parse_time(str(end_raw))

@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.2.2] - 2026-11-29
+
+### Fixed
+- Pressing the Refresh button failed with "type object 'datetime.time' has no attribute 'monotonic'" (introduced in 0.2.0)
+
 ## [0.2.1] - 2026-11-29
 
 ### Security
