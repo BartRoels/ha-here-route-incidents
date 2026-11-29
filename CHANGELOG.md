@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.1.3] - 2026-11-29
+
+### Added
+- Travel time (with traffic) and Distance sensors, so the core HERE Travel Time integration is no longer needed
+- README: monthly request table for HERE's 5,000-request free plan
+
 ## [0.1.2] - 2026-11-29
 
 ### Added

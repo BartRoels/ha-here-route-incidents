@@ -92,6 +92,12 @@
       },
       "roadworks_count": {
         "name": "Roadworks on route"
+      },
+      "travel_time": {
+        "name": "Travel time"
+      },
+      "distance": {
+        "name": "Distance"
       }
     },
     "button": {

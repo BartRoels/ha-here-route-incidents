@@ -14,6 +14,8 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `binary_sensor.<name>_disruption` | Binary sensor | On when there is an incident **and** traffic costs at least the configured number of minutes |
 | `sensor.<name>_incidents_on_route` | Sensor | Number of incidents on the route (planned roadworks excluded by default) |
 | `sensor.<name>_roadworks_on_route` | Sensor | Number of planned roadworks on the route |
+| `sensor.<name>_travel_time` | Sensor | Travel time in minutes with live traffic |
+| `sensor.<name>_distance` | Sensor | Route length in km |
 | `sensor.<name>_traffic_delay` | Sensor | Minutes lost to traffic (duration with traffic minus duration without) |
 | `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
@@ -53,7 +55,17 @@ Open the integration and choose **Configure**:
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
-**Request budget:** every refresh is one HERE request per route. With the defaults (every 10 minutes, 06:00–20:00, weekdays only) that is 84 requests per route on a weekday, about 1,800 per month, and none at the weekend. Every 5 minutes doubles that. Check the free quota of your HERE plan (it has changed over time and differs per plan).
+**Request budget:** every refresh is one HERE request per route. With the defaults (every 10 minutes, 06:00–20:00, weekdays only) that is 84 requests per route on a weekday, about 1,800 per month, and none at the weekend. Every 5 minutes doubles that. 
+
+| Routes | Every 10 min (default) | Every 15 min |
+|---|---|---|
+| 1 | ~1,800 / month | ~1,200 / month |
+| 2 | ~3,700 / month | ~2,400 / month |
+| 3 | ~5,500 / month | ~3,600 / month |
+
+HERE's current free Base Plan includes **5,000 requests per month** (it used to be 30,000), so two routes at the default fit, three need a longer interval, a narrower window or manual refresh. Set a usage alert at HERE.
+
+**Replacing the core HERE Travel Time integration:** this integration also provides *Travel time* and *Distance* sensors, so you do not need the built-in *HERE Travel Time* integration for the same routes. It polls around the clock, uses the same API key and quota, and Home Assistant raises the repair "More than one HERE Travel Time integration detected" when you have several. Remove those entries after switching (update dashboards and automations that used their sensors first).
 
 **Refresh button:** each route has a *Refresh* button that queries HERE once, also outside the active window or with automatic refresh off. Presses within 30 seconds of each other are ignored. Use it in an automation, for example when you leave the house, instead of polling all day:
 

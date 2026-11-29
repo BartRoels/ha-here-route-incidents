@@ -92,6 +92,12 @@
       },
       "roadworks_count": {
         "name": "Wegenwerken op route"
+      },
+      "travel_time": {
+        "name": "Reistijd met verkeer"
+      },
+      "distance": {
+        "name": "Afstand"
       }
     },
     "button": {
