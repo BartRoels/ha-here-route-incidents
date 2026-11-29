@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.1.4] - 2026-11-29
+
+### Fixed
+- Setup form showed no fields in some clients: the map pickers are replaced by latitude and longitude fields
+
 ## [0.1.3] - 2026-11-29
 
 ### Added

@@ -20,7 +20,6 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
-    LocationSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -36,11 +35,9 @@ from .const import (
     CONF_ACTIVE_UNTIL,
     CONF_AUTO_REFRESH,
     CONF_DELAY_THRESHOLD,
-    CONF_DESTINATION,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
     CONF_INCLUDE_ROADWORKS,
-    CONF_ORIGIN,
     CONF_ORIGIN_LATITUDE,
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
@@ -67,6 +64,12 @@ async def _check_route(
     await client.async_get_route(origin, destination)
 
 
+_LAT = NumberSelector(
+    NumberSelectorConfig(min=-90, max=90, step="any", mode=NumberSelectorMode.BOX)
+)
+_LON = NumberSelector(
+    NumberSelectorConfig(min=-180, max=180, step="any", mode=NumberSelectorMode.BOX)
+)
 _API_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 
 
@@ -110,10 +113,14 @@ class HereRouteIncidentsConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
 
         if user_input is not None:
-            origin = user_input[CONF_ORIGIN]
-            destination = user_input[CONF_DESTINATION]
-            origin_pt = (origin["latitude"], origin["longitude"])
-            destination_pt = (destination["latitude"], destination["longitude"])
+            origin_pt = (
+                float(user_input[CONF_ORIGIN_LATITUDE]),
+                float(user_input[CONF_ORIGIN_LONGITUDE]),
+            )
+            destination_pt = (
+                float(user_input[CONF_DESTINATION_LATITUDE]),
+                float(user_input[CONF_DESTINATION_LONGITUDE]),
+            )
             try:
                 await _check_route(
                     self.hass, user_input[CONF_API_KEY], origin_pt, destination_pt
@@ -136,20 +143,22 @@ class HereRouteIncidentsConfigFlow(ConfigFlow, domain=DOMAIN):
                     },
                 )
 
+        # Plain number fields: they render everywhere (the map picker did not
+        # show up in some clients).
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): str,
                 vol.Required(CONF_API_KEY): _API_KEY_SELECTOR,
-                vol.Required(CONF_ORIGIN): LocationSelector(),
-                vol.Required(CONF_DESTINATION): LocationSelector(),
+                vol.Required(CONF_ORIGIN_LATITUDE): _LAT,
+                vol.Required(CONF_ORIGIN_LONGITUDE): _LON,
+                vol.Required(CONF_DESTINATION_LATITUDE): _LAT,
+                vol.Required(CONF_DESTINATION_LONGITUDE): _LON,
             }
         )
         suggested = user_input or {
             CONF_API_KEY: self._existing_here_api_key(),
-            CONF_ORIGIN: {
-                "latitude": self.hass.config.latitude,
-                "longitude": self.hass.config.longitude,
-            },
+            CONF_ORIGIN_LATITUDE: round(self.hass.config.latitude, 5),
+            CONF_ORIGIN_LONGITUDE: round(self.hass.config.longitude, 5),
         }
         return self.async_show_form(
             step_id="user",
