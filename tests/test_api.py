@@ -167,3 +167,30 @@ def test_negative_delay_is_clamped():
 def test_empty_response_raises():
     with pytest.raises(api.HereApiError):
         api.parse_route_response({"routes": []})
+
+
+def test_roadworks_are_separated_from_incidents():
+    data = _response()
+    # inc-1 is an accident, inc-2 is construction in the fixture; make inc-2 a roadwork.
+    data["routes"][0]["sections"][1]["incidents"][1]["type"] = "construction"
+    result = api.parse_route_response(data)
+    assert [i.id for i in result.roadworks] == ["inc-2"]
+    assert [i.id for i in result.select(include_roadworks=False)] == ["inc-1"]
+    assert [i.id for i in result.select(include_roadworks=True)] == ["inc-1", "inc-2"]
+    assert api.worst_criticality(result.select(include_roadworks=False)) == "major"
+    assert api.worst_criticality([]) == "none"
+
+
+def test_only_roadworks_means_no_reported_incidents():
+    data = _response()
+    for section in data["routes"][0]["sections"]:
+        for incident in section["incidents"]:
+            incident["type"] = "construction"
+    result = api.parse_route_response(data)
+    assert result.select(include_roadworks=False) == []
+    assert len(result.roadworks) == 2
+
+
+def test_delay_is_rounded():
+    result = api.RouteResult(duration_min=60.9, base_duration_min=55.3, length_km=1)
+    assert result.delay_min == 5.6

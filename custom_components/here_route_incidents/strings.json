@@ -45,14 +45,16 @@
           "delay_threshold": "Disruption threshold",
           "active_from": "Active from",
           "active_until": "Active until",
-          "weekdays_only": "Weekdays only"
+          "weekdays_only": "Weekdays only",
+          "include_roadworks": "Count roadworks as incidents"
         },
         "data_description": {
           "scan_interval": "Minutes between HERE requests while active.",
           "delay_threshold": "The Disruption sensor turns on when there is an incident and traffic costs at least this many minutes.",
           "active_from": "Outside the active window no requests are made and the last values are kept.",
           "active_until": "If this is earlier than the start time the window runs past midnight.",
-          "weekdays_only": "No requests on Saturday and Sunday."
+          "weekdays_only": "No requests on Saturday and Sunday.",
+          "include_roadworks": "Off by default: planned roadworks (some last for months) are counted in the roadworks sensor only, so the incident and disruption sensors stay meaningful."
         }
       }
     }
@@ -85,6 +87,9 @@
       },
       "last_update": {
         "name": "Last update"
+      },
+      "roadworks_count": {
+        "name": "Roadworks on route"
       }
     }
   }

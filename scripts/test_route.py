@@ -93,20 +93,23 @@ async def main() -> int:
     print(f"Duration with traffic: {result.duration_min} min")
     print(f"Duration without:      {result.base_duration_min} min")
     print(f"Traffic delay:         {result.delay_min} min")
-    print(f"Incidents on route:    {len(result.incidents)}")
-    print(f"Worst severity:        {result.max_criticality}")
+    reported = result.select(include_roadworks=False)
+    print(f"Incidents on route:    {len(reported)} (without roadworks)")
+    print(f"Roadworks on route:    {len(result.roadworks)}")
+    print(f"Worst severity:        {api.worst_criticality(reported)} (without roadworks)")
     for incident in result.incidents:
         where = (
             f"{incident.distance_km} km from start"
             if incident.distance_km is not None
             else "position unknown"
         )
+        kind = "roadwork" if incident.is_roadwork else "INCIDENT"
         print(
-            f"  - [{incident.criticality}] {incident.type}: "
+            f"  - {kind} [{incident.criticality}] {incident.type}: "
             f"{incident.description} ({where}, until {incident.valid_until})"
         )
-    if not result.incidents:
-        print("  (none right now. That can be normal: try again during rush hour.)")
+    if not reported:
+        print("  (no incidents right now. That can be normal: try again during rush hour.)")
     return 0
 
 

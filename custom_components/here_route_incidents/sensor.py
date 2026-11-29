@@ -35,7 +35,13 @@ SENSORS: tuple[HereSensorDescription, ...] = (
         key="incident_count",
         translation_key="incident_count",
         state_class=SensorStateClass.MEASUREMENT,
-        value_fn=lambda data: len(data.route.incidents),
+        value_fn=lambda data: len(data.incidents),
+    ),
+    HereSensorDescription(
+        key="roadworks_count",
+        translation_key="roadworks_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda data: len(data.roadworks),
     ),
     HereSensorDescription(
         key="delay",
@@ -44,14 +50,14 @@ SENSORS: tuple[HereSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTime.MINUTES,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
-        value_fn=lambda data: round(data.route.delay_min, 1),
+        value_fn=lambda data: data.route.delay_min,
     ),
     HereSensorDescription(
         key="severity",
         translation_key="severity",
         device_class=SensorDeviceClass.ENUM,
         options=SEVERITY_OPTIONS,
-        value_fn=lambda data: data.route.max_criticality,
+        value_fn=lambda data: data.severity,
     ),
     HereSensorDescription(
         key="last_update",

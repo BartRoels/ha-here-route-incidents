@@ -132,6 +132,11 @@ class Incident:
     longitude: float | None = None
     distance_km: float | None = None  # distance along the route from the start
 
+    @property
+    def is_roadwork(self) -> bool:
+        """True for planned works (HERE type "construction")."""
+        return (self.type or "").lower() == "construction"
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "id": self.id,
@@ -158,19 +163,35 @@ class RouteResult:
     @property
     def delay_min(self) -> float:
         """Extra minutes caused by traffic (never negative)."""
-        return max(0.0, self.duration_min - self.base_duration_min)
+        return round(max(0.0, self.duration_min - self.base_duration_min), 1)
 
     @property
     def max_criticality(self) -> str:
-        """Highest incident criticality, or "none" without incidents."""
-        if not self.incidents:
-            return "none"
-        worst = max(
-            self.incidents,
-            key=lambda i: CRITICALITY_ORDER.get((i.criticality or "").lower(), 1),
-        )
-        value = (worst.criticality or "low").lower()
-        return value if value in CRITICALITY_ORDER else "low"
+        """Highest criticality over all incidents, or "none"."""
+        return worst_criticality(self.incidents)
+
+    def select(self, include_roadworks: bool) -> list[Incident]:
+        """Incidents to report: all of them, or without planned roadworks."""
+        if include_roadworks:
+            return list(self.incidents)
+        return [incident for incident in self.incidents if not incident.is_roadwork]
+
+    @property
+    def roadworks(self) -> list[Incident]:
+        """Only the planned roadworks."""
+        return [incident for incident in self.incidents if incident.is_roadwork]
+
+
+def worst_criticality(incidents: list[Incident]) -> str:
+    """Highest criticality in a list, or "none" when the list is empty."""
+    if not incidents:
+        return "none"
+    worst = max(
+        incidents,
+        key=lambda i: CRITICALITY_ORDER.get((i.criticality or "").lower(), 1),
+    )
+    value = (worst.criticality or "low").lower()
+    return value if value in CRITICALITY_ORDER else "low"
 
 
 # --------------------------------------------------------------------------

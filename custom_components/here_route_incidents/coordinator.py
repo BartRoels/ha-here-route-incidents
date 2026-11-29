@@ -12,18 +12,27 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .api import HereApiError, HereAuthError, HereRouteClient, RouteResult
+from .api import (
+    HereApiError,
+    HereAuthError,
+    HereRouteClient,
+    Incident,
+    RouteResult,
+    worst_criticality,
+)
 from .const import (
     CONF_ACTIVE_FROM,
     CONF_ACTIVE_UNTIL,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
+    CONF_INCLUDE_ROADWORKS,
     CONF_ORIGIN_LATITUDE,
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
     DEFAULT_ACTIVE_FROM,
     DEFAULT_ACTIVE_UNTIL,
+    DEFAULT_INCLUDE_ROADWORKS,
     DEFAULT_SCAN_INTERVAL_MIN,
     DEFAULT_WEEKDAYS_ONLY,
     DOMAIN,
@@ -38,6 +47,20 @@ class HereRouteData:
 
     route: RouteResult
     updated: datetime  # when HERE was last queried
+    include_roadworks: bool = DEFAULT_INCLUDE_ROADWORKS
+
+    @property
+    def incidents(self) -> list[Incident]:
+        """Incidents that count: roadworks only when the option is on."""
+        return self.route.select(self.include_roadworks)
+
+    @property
+    def roadworks(self) -> list[Incident]:
+        return self.route.roadworks
+
+    @property
+    def severity(self) -> str:
+        return worst_criticality(self.incidents)
 
 
 class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
@@ -92,4 +115,12 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             raise ConfigEntryAuthFailed("HERE API key rejected") from err
         except HereApiError as err:
             raise UpdateFailed(str(err)) from err
-        return HereRouteData(route=route, updated=dt_util.utcnow())
+        return HereRouteData(
+            route=route,
+            updated=dt_util.utcnow(),
+            include_roadworks=bool(
+                self.config_entry.options.get(
+                    CONF_INCLUDE_ROADWORKS, DEFAULT_INCLUDE_ROADWORKS
+                )
+            ),
+        )

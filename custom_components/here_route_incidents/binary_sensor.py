@@ -33,22 +33,24 @@ class IncidentOnRouteSensor(HereRouteEntity, BinarySensorEntity):
     """On when HERE reports at least one incident on the route."""
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
-    # The incident list can be long and changes often: keep it out of the recorder.
-    _unrecorded_attributes = frozenset({"incidents"})
+    # The incident lists can be long and change often: keep them out of the recorder.
+    _unrecorded_attributes = frozenset({"incidents", "roadworks"})
 
     def __init__(self, coordinator: HereRouteCoordinator) -> None:
         super().__init__(coordinator, "incident_on_route")
 
     @property
     def is_on(self) -> bool:
-        return bool(self.coordinator.data.route.incidents)
+        return bool(self.coordinator.data.incidents)
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        route = self.coordinator.data.route
+        data = self.coordinator.data
         return {
-            "incident_count": len(route.incidents),
-            "incidents": [incident.as_dict() for incident in route.incidents],
+            "incident_count": len(data.incidents),
+            "incidents": [incident.as_dict() for incident in data.incidents],
+            "roadworks_count": len(data.roadworks),
+            "roadworks": [incident.as_dict() for incident in data.roadworks],
         }
 
 
@@ -70,14 +72,14 @@ class DisruptionSensor(HereRouteEntity, BinarySensorEntity):
 
     @property
     def is_on(self) -> bool:
-        route = self.coordinator.data.route
-        return bool(route.incidents) and route.delay_min >= self._threshold
+        data = self.coordinator.data
+        return bool(data.incidents) and data.route.delay_min >= self._threshold
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        route = self.coordinator.data.route
+        data = self.coordinator.data
         return {
-            "delay_minutes": round(route.delay_min, 1),
+            "delay_minutes": data.route.delay_min,
             "threshold_minutes": self._threshold,
-            "worst_severity": route.max_criticality,
+            "worst_severity": data.severity,
         }

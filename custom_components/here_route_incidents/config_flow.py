@@ -34,6 +34,7 @@ from .const import (
     CONF_DESTINATION,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
+    CONF_INCLUDE_ROADWORKS,
     CONF_ORIGIN,
     CONF_ORIGIN_LATITUDE,
     CONF_ORIGIN_LONGITUDE,
@@ -42,6 +43,7 @@ from .const import (
     DEFAULT_ACTIVE_FROM,
     DEFAULT_ACTIVE_UNTIL,
     DEFAULT_DELAY_THRESHOLD_MIN,
+    DEFAULT_INCLUDE_ROADWORKS,
     DEFAULT_SCAN_INTERVAL_MIN,
     DEFAULT_WEEKDAYS_ONLY,
     DOMAIN,
@@ -220,6 +222,12 @@ class HereRouteIncidentsOptionsFlow(OptionsFlow):
                 vol.Required(
                     CONF_WEEKDAYS_ONLY,
                     default=options.get(CONF_WEEKDAYS_ONLY, DEFAULT_WEEKDAYS_ONLY),
+                ): BooleanSelector(),
+                vol.Required(
+                    CONF_INCLUDE_ROADWORKS,
+                    default=options.get(
+                        CONF_INCLUDE_ROADWORKS, DEFAULT_INCLUDE_ROADWORKS
+                    ),
                 ): BooleanSelector(),
             }
         )
