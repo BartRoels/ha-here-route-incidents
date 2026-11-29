@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## Unreleased
+
+### Added
+- Integration icon (`assets/icon.svg`, PNG copy in `custom_components/here_route_incidents/brand/icon.png`) shown in the README
+
 ## [0.2.0] - 2026-11-29
 
 ### Changed

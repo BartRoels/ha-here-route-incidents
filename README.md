@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/BartRoels/ha-here-route-incidents/main/assets/icon.png" alt="HERE Route Incidents icon" width="128">
+</p>
+
 # HERE Route Incidents — Home Assistant Integration
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)

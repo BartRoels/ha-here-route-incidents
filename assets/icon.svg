@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img">
+  <title>HERE Route Incidents</title>
+  <desc>A winding road between two waypoints with an amber warning triangle on the road.</desc>
+  <rect width="512" height="512" rx="112" fill="#0F3B47"/>
+  <path d="M96 400 C96 300 240 330 256 250 S400 190 416 112" fill="none" stroke="#DCE8EA" stroke-width="46" stroke-linecap="round"/>
+  <path d="M96 400 C96 300 240 330 256 250 S400 190 416 112" fill="none" stroke="#7FA3AB" stroke-width="6" stroke-dasharray="18 16"/>
+  <circle cx="96" cy="400" r="36" fill="#2EC4B6"/>
+  <circle cx="96" cy="400" r="13" fill="#0F3B47"/>
+  <circle cx="416" cy="112" r="36" fill="#2EC4B6"/>
+  <circle cx="416" cy="112" r="13" fill="#0F3B47"/>
+  <path d="M300 148 L368 268 L232 268 Z" fill="#FFB020" stroke="#0F3B47" stroke-width="14" stroke-linejoin="round"/>
+  <rect x="293" y="188" width="14" height="44" rx="7" fill="#0F3B47"/>
+  <circle cx="300" cy="248" r="8" fill="#0F3B47"/>
+</svg>
