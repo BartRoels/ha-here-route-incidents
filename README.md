@@ -19,10 +19,11 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `sensor.<name>_traffic_delay` | Sensor | Minutes lost to traffic (duration with traffic minus duration without) |
 | `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
+| `button.<name>_refresh` | Button | Queries HERE once, right now (see [Keeping the cost low](#keeping-the-cost-low)) |
 
 ### Settings as entities
 
-All options are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Active from* and *Active until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Active from* and *Active until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
 
 ## Installation
 
@@ -34,6 +35,15 @@ All options are also available as entities on each route's device (category *Con
 ### Manual
 Copy the `custom_components/here_route_incidents` folder to your `/config/custom_components/` directory and restart.
 
+## Get a HERE API key
+
+You need a HERE account and an API key. Follow HERE's official guides:
+
+- [Get started with the HERE Routing API](https://docs.here.com/routing/docs/routing-get-started) (account, app and API key in a few steps)
+- [How to authorize with an API key](https://docs.here.com/identity-and-access-management/docs/plat-using-apikeys) (sign in to the HERE platform, open **Access Manager**, register an app, then **Credentials → API Keys → Create API key**)
+
+Use an **API key**, not OAuth credentials. A free HERE account is enough for this integration. Create a separate app and key for Home Assistant, so you can follow its usage and revoke it on its own. If you already use the built-in *HERE Travel Time* integration, its key is prefilled in the setup form.
+
 ## Configuration
 
 Go to **Settings → Devices & Services → Add Integration** and search for **HERE Route Incidents**.
@@ -41,14 +51,15 @@ Go to **Settings → Devices & Services → Add Integration** and search for **H
 | Field | Description |
 |---|---|
 | **Name** | For example "Commute Home to Work" |
-| **HERE API key** | Prefilled when a HERE Travel Time entry already exists |
-| **Origin / Destination** | Picked on the map |
+| **HERE API key** | See [Get a HERE API key](#get-a-here-api-key). Masked in the form |
+| **Origin latitude / longitude** | Decimal degrees, for example `51.05` and `3.72`. Prefilled with your Home Assistant home location |
+| **Destination latitude / longitude** | Decimal degrees. In Google Maps, right-click a place and click the coordinates at the top of the menu to copy them |
 
-Add one entry per route. For a round trip, add the reverse direction as a second entry.
+The setup form makes one real request to HERE to check the key and the route. Add one entry per route. For a round trip, add the reverse direction as a second entry. Each route has its own options.
 
 ### Options
 
-Open the integration and choose **Configure**:
+Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ → Configure** on the route, or use the settings entities on the route's device page. Changes apply immediately, without a reload and without a HERE request.
 
 | Option | Default | Description |
 |---|---|---|
@@ -59,7 +70,9 @@ Open the integration and choose **Configure**:
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
-**Request budget:** every refresh is one HERE request per route. With the defaults (every 10 minutes, 06:00–20:00, weekdays only) that is 84 requests per route on a weekday, about 1,800 per month, and none at the weekend. Every 5 minutes doubles that. 
+## Keeping the cost low
+
+Every refresh is **one HERE request per route**. HERE's free Base Plan currently includes **5,000 requests per month** (it used to be 30,000; check your plan on the HERE platform, as plans change). Roughly what the defaults use, for a route that is active 06:00–20:00 on weekdays:
 
 | Routes | Every 10 min (default) | Every 15 min |
 |---|---|---|
@@ -67,25 +80,32 @@ Open the integration and choose **Configure**:
 | 2 | ~3,700 / month | ~2,400 / month |
 | 3 | ~5,500 / month | ~3,600 / month |
 
-HERE's current free Base Plan includes **5,000 requests per month** (it used to be 30,000), so two routes at the default fit, three need a longer interval, a narrower window or manual refresh. Set a usage alert at HERE.
+To stay well inside the free plan:
 
-**Replacing the core HERE Travel Time integration:** this integration also provides *Travel time* and *Distance* sensors, so you do not need the built-in *HERE Travel Time* integration for the same routes. It polls around the clock, uses the same API key and quota, and Home Assistant raises the repair "More than one HERE Travel Time integration detected" when you have several. Remove those entries after switching (update dashboards and automations that used their sensors first).
+1. **Do not run the built-in *HERE Travel Time* integration next to this one.** It polls around the clock on the same key and quota, and Home Assistant raises the repair "More than one HERE Travel Time integration detected" when you have several. This integration has *Travel time* and *Distance* sensors too: switch your dashboards and automations over, then remove the built-in entries.
+2. **Give each route its own commute window.** The options are per route. Set the morning route to 06:00–10:00 and the evening route to 15:00–19:00 instead of 06:00–20:00 for both. Two routes at 10 minutes then use about 1,000 requests a month in total.
+3. **Use a longer interval.** 15 or 20 minutes is enough for a commute you plan ahead.
+4. **Keep *Weekdays only* on** if you do not commute at the weekend. Weekend days cost nothing.
+5. **Go manual.** Turn *Refresh automatically* off and press the route's **Refresh** button only when it matters, for example from an automation when you leave the house or at the time you normally depart. The button also works outside the active window. Presses within 30 seconds of each other are ignored.
 
-**Refresh button:** each route has a *Refresh* button that queries HERE once, also outside the active window or with automatic refresh off. Presses within 30 seconds of each other are ignored. Use it in an automation, for example when you leave the house, instead of polling all day:
+   ```yaml
+   action: button.press
+   target:
+     entity_id: button.work_refresh   # your route's Refresh button
+   ```
 
-```yaml
-action: button.press
-target:
-  entity_id: button.work_refresh   # your route's Refresh button
-```
+6. **Only add the routes you need.** Every route is its own request on every refresh.
+7. **Disable a route you do not use for a while** (**Disable** on its entry): a disabled entry makes no requests.
+8. **Mind the side effects.** Starting or restarting Home Assistant, adding a route and reloading the integration each make one request per route.
+9. **Use a separate key and a usage alert.** A separate API key per purpose lets you see what uses the quota. Check your usage in your HERE account now and then, and set a usage alert if HERE offers one for your plan, so a wrong interval can never run up costs.
 
 ## Check your route first
 
-Incident data depends on HERE's coverage of your region. Before installing, you can see what HERE returns for your route:
+Incident data depends on HERE's coverage of your region. Before installing, you can see what HERE returns for your route (one request):
 
 ```bash
 pip install aiohttp
-export HERE_API_KEY="your key"
+export HERE_API_KEY="your key"   # see "Get a HERE API key"
 python3 scripts/test_route.py --origin 51.05,3.72 --destination 50.85,4.35
 ```
 
@@ -111,7 +131,7 @@ Entity IDs depend on the name you gave the route.
 
 ## How it works
 
-One request per refresh to `https://router.hereapi.com/v8/routes` with `return=polyline,incidents,summary` and `spans=incidents`:
+One request per refresh (per route) to `https://router.hereapi.com/v8/routes` with `return=polyline,incidents,summary` and `spans=incidents`:
 
 - `summary.duration` (with traffic) minus `summary.baseDuration` gives the traffic delay.
 - Each `span` says where along the route an incident sits. The route polyline is decoded to turn that position into coordinates and a distance from the start.
@@ -121,7 +141,7 @@ One request per refresh to `https://router.hereapi.com/v8/routes` with `return=p
 - **What is sent to HERE:** your API key and the origin and destination coordinates of each route, on every refresh, over HTTPS to `router.hereapi.com`. Nothing else leaves your Home Assistant.
 - **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it.
 - **Incident coordinates** in the entity attributes are positions of incidents on the route, not your start or end point.
-- **Use a separate HERE API key** for this integration if you can, and set a usage alert at HERE so a mistake in an automation or interval can never run up costs.
+- **Use a separate HERE API key** for this integration and keep the request budget low (see [Keeping the cost low](#keeping-the-cost-low)).
 - **Do not commit** raw responses saved with `--save`: they contain your route geometry. The repository ignores the usual file names.
 
 ## Limitations
