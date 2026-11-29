@@ -1,0 +1,310 @@
+"""HERE Routing v8 client that returns incidents along a route.
+
+This module deliberately has no Home Assistant imports, so it can be tested
+and run on its own (see scripts/test_route.py).
+
+One request to the Routing API v8 with ``return=polyline,incidents,summary``
+and ``spans=incidents`` returns the route, its duration with and without
+traffic, and the traffic incidents that sit on the route itself.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import math
+from dataclasses import dataclass, field
+from typing import Any
+
+import aiohttp
+
+ROUTING_URL = "https://router.hereapi.com/v8/routes"
+REQUEST_TIMEOUT = 20
+
+# Order used to pick the "worst" incident. Unknown values count as "low".
+CRITICALITY_ORDER = {"low": 1, "minor": 2, "major": 3, "critical": 4}
+
+
+class HereApiError(Exception):
+    """Any problem talking to the HERE API."""
+
+
+class HereAuthError(HereApiError):
+    """The API key was rejected."""
+
+
+class HereRateLimitError(HereApiError):
+    """HERE returned HTTP 429 (quota exceeded)."""
+
+
+# --------------------------------------------------------------------------
+# Flexible polyline decoding (https://github.com/heremaps/flexible-polyline)
+# --------------------------------------------------------------------------
+
+_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+_DECODE = {char: index for index, char in enumerate(_ALPHABET)}
+
+
+def _decode_unsigned(encoded: str):
+    """Yield the unsigned integers packed in a flexible polyline string."""
+    result = 0
+    shift = 0
+    for char in encoded:
+        try:
+            value = _DECODE[char]
+        except KeyError as err:
+            raise ValueError(f"invalid polyline character {char!r}") from err
+        result |= (value & 0x1F) << shift
+        if value & 0x20:
+            shift += 5
+        else:
+            yield result
+            result = 0
+            shift = 0
+    if shift:
+        raise ValueError("truncated polyline")
+
+
+def _to_signed(value: int) -> int:
+    return ~(value >> 1) if value & 1 else value >> 1
+
+
+def decode_flexible_polyline(encoded: str) -> list[tuple[float, float]]:
+    """Decode a HERE flexible polyline into (latitude, longitude) pairs.
+
+    A third dimension (elevation etc.) is skipped if present.
+    """
+    values = iter(_decode_unsigned(encoded))
+    try:
+        version = next(values)
+        header = next(values)
+    except StopIteration as err:
+        raise ValueError("empty polyline") from err
+    if version != 1:
+        raise ValueError(f"unsupported polyline version {version}")
+
+    precision = header & 15
+    third_dimension = (header >> 4) & 7
+    dims = 3 if third_dimension else 2
+    factor = 10**precision
+
+    coords: list[tuple[float, float]] = []
+    last = [0] * dims
+    buffer: list[int] = []
+    for raw in values:
+        buffer.append(_to_signed(raw))
+        if len(buffer) == dims:
+            for i in range(dims):
+                last[i] += buffer[i]
+            coords.append((last[0] / factor, last[1] / factor))
+            buffer = []
+    return coords
+
+
+def haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
+    """Great-circle distance in metres between two (lat, lon) points."""
+    lat1, lon1 = math.radians(a[0]), math.radians(a[1])
+    lat2, lon2 = math.radians(b[0]), math.radians(b[1])
+    d_lat = lat2 - lat1
+    d_lon = lon2 - lon1
+    h = (
+        math.sin(d_lat / 2) ** 2
+        + math.cos(lat1) * math.cos(lat2) * math.sin(d_lon / 2) ** 2
+    )
+    return 2 * 6371000 * math.asin(math.sqrt(h))
+
+
+# --------------------------------------------------------------------------
+# Result model
+# --------------------------------------------------------------------------
+
+
+@dataclass
+class Incident:
+    """One traffic incident on the route."""
+
+    id: str
+    type: str | None
+    criticality: str | None
+    description: str | None
+    valid_from: str | None
+    valid_until: str | None
+    latitude: float | None = None
+    longitude: float | None = None
+    distance_km: float | None = None  # distance along the route from the start
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "id": self.id,
+            "type": self.type,
+            "criticality": self.criticality,
+            "description": self.description,
+            "valid_from": self.valid_from,
+            "valid_until": self.valid_until,
+            "latitude": self.latitude,
+            "longitude": self.longitude,
+            "distance_km": self.distance_km,
+        }
+
+
+@dataclass
+class RouteResult:
+    """Summary of one route request."""
+
+    duration_min: float  # with live traffic
+    base_duration_min: float  # without traffic
+    length_km: float
+    incidents: list[Incident] = field(default_factory=list)
+
+    @property
+    def delay_min(self) -> float:
+        """Extra minutes caused by traffic (never negative)."""
+        return max(0.0, self.duration_min - self.base_duration_min)
+
+    @property
+    def max_criticality(self) -> str:
+        """Highest incident criticality, or "none" without incidents."""
+        if not self.incidents:
+            return "none"
+        worst = max(
+            self.incidents,
+            key=lambda i: CRITICALITY_ORDER.get((i.criticality or "").lower(), 1),
+        )
+        value = (worst.criticality or "low").lower()
+        return value if value in CRITICALITY_ORDER else "low"
+
+
+# --------------------------------------------------------------------------
+# Response parsing
+# --------------------------------------------------------------------------
+
+
+def parse_route_response(data: dict[str, Any]) -> RouteResult:
+    """Turn a Routing v8 JSON response into a RouteResult."""
+    routes = data.get("routes") or []
+    if not routes:
+        raise HereApiError("HERE returned no route")
+    sections = routes[0].get("sections") or []
+    if not sections:
+        raise HereApiError("HERE returned a route without sections")
+
+    total_duration = 0.0
+    total_base = 0.0
+    total_length = 0.0
+    section_start_m = 0.0
+    found: dict[str, Incident] = {}
+
+    for section_index, section in enumerate(sections):
+        summary = section.get("summary") or {}
+        duration = float(summary.get("duration", 0))
+        total_duration += duration
+        total_base += float(summary.get("baseDuration", duration))
+        section_length = float(summary.get("length", 0))
+        total_length += section_length
+
+        polyline: list[tuple[float, float]] = []
+        if section.get("polyline"):
+            try:
+                polyline = decode_flexible_polyline(section["polyline"])
+            except ValueError as err:
+                raise HereApiError(f"cannot decode route polyline: {err}") from err
+
+        cumulative = [0.0]
+        for i in range(1, len(polyline)):
+            cumulative.append(cumulative[-1] + haversine_m(polyline[i - 1], polyline[i]))
+
+        raw_incidents = section.get("incidents") or []
+
+        # Spans say where along the polyline each incident sits.
+        for span in section.get("spans") or []:
+            offset = span.get("offset", 0)
+            for index in span.get("incidents") or []:
+                if not 0 <= index < len(raw_incidents):
+                    continue
+                raw = raw_incidents[index]
+                key = raw.get("id") or f"{section_index}-{index}"
+                if key in found:
+                    continue  # keep the first (nearest) span of an incident
+                incident = _build_incident(key, raw)
+                if 0 <= offset < len(polyline):
+                    incident.latitude, incident.longitude = polyline[offset]
+                    incident.distance_km = round(
+                        (section_start_m + cumulative[offset]) / 1000, 1
+                    )
+                found[key] = incident
+
+        # Incidents that no span points to: keep them, without a position.
+        for index, raw in enumerate(raw_incidents):
+            key = raw.get("id") or f"{section_index}-{index}"
+            if key not in found:
+                found[key] = _build_incident(key, raw)
+
+        section_start_m += section_length or (cumulative[-1] if cumulative else 0.0)
+
+    incidents = sorted(
+        found.values(),
+        key=lambda i: (i.distance_km is None, i.distance_km or 0.0),
+    )
+    return RouteResult(
+        duration_min=round(total_duration / 60, 1),
+        base_duration_min=round(total_base / 60, 1),
+        length_km=round(total_length / 1000, 1),
+        incidents=incidents,
+    )
+
+
+def _build_incident(key: str, raw: dict[str, Any]) -> Incident:
+    return Incident(
+        id=key,
+        type=raw.get("type"),
+        criticality=raw.get("criticality"),
+        description=raw.get("description"),
+        valid_from=raw.get("validFrom"),
+        valid_until=raw.get("validUntil"),
+    )
+
+
+# --------------------------------------------------------------------------
+# Client
+# --------------------------------------------------------------------------
+
+
+class HereRouteClient:
+    """Small async client for the HERE Routing API v8."""
+
+    def __init__(self, session: aiohttp.ClientSession, api_key: str) -> None:
+        self._session = session
+        self._api_key = api_key
+
+    async def async_get_route(
+        self, origin: tuple[float, float], destination: tuple[float, float]
+    ) -> RouteResult:
+        """Request a car route with live traffic and its incidents."""
+        params = {
+            "origin": f"{origin[0]},{origin[1]}",
+            "destination": f"{destination[0]},{destination[1]}",
+            "transportMode": "car",
+            "return": "polyline,incidents,summary",
+            "spans": "incidents",
+            "apiKey": self._api_key,
+        }
+        try:
+            async with self._session.get(
+                ROUTING_URL,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+            ) as response:
+                if response.status in (401, 403):
+                    raise HereAuthError("HERE rejected the API key")
+                if response.status == 429:
+                    raise HereRateLimitError("HERE rate limit or quota reached")
+                if response.status >= 400:
+                    body = (await response.text())[:200]
+                    raise HereApiError(f"HERE returned HTTP {response.status}: {body}")
+                data = await response.json()
+        except asyncio.TimeoutError as err:
+            raise HereApiError("HERE request timed out") from err
+        except aiohttp.ClientError as err:
+            # Do not include str(err): it can contain the request URL and API key.
+            raise HereApiError(f"cannot reach HERE ({type(err).__name__})") from err
+
+        return parse_route_response(data)

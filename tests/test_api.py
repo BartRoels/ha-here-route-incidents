@@ -1,0 +1,169 @@
+"""Tests for the HERE client logic (no Home Assistant needed)."""
+
+from __future__ import annotations
+
+import importlib.util
+import sys
+from pathlib import Path
+
+import pytest
+
+API_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "custom_components"
+    / "here_route_incidents"
+    / "api.py"
+)
+spec = importlib.util.spec_from_file_location("here_api", API_PATH)
+api = importlib.util.module_from_spec(spec)
+sys.modules["here_api"] = api
+spec.loader.exec_module(api)
+
+ALPHABET = api._ALPHABET
+
+
+def _encode_unsigned(value: int) -> str:
+    out = ""
+    while value > 0x1F:
+        out += ALPHABET[(value & 0x1F) | 0x20]
+        value >>= 5
+    return out + ALPHABET[value]
+
+
+def _encode_signed(value: int) -> str:
+    value <<= 1
+    if value < 0:
+        value = ~value
+    return _encode_unsigned(value)
+
+
+def encode_polyline(points: list[tuple[float, float]], precision: int = 5) -> str:
+    """Minimal 2D flexible polyline encoder, used to build test fixtures."""
+    factor = 10**precision
+    out = _encode_unsigned(1) + _encode_unsigned(precision)
+    last_lat = last_lon = 0
+    for lat, lon in points:
+        ilat, ilon = round(lat * factor), round(lon * factor)
+        out += _encode_signed(ilat - last_lat) + _encode_signed(ilon - last_lon)
+        last_lat, last_lon = ilat, ilon
+    return out
+
+
+def test_decode_reference_vector():
+    # Example from the HERE flexible polyline specification.
+    decoded = api.decode_flexible_polyline("BFoz5xJ67i1B1B7PzIhaxL7Y")
+    assert decoded == [
+        (50.10228, 8.69821),
+        (50.10201, 8.69567),
+        (50.10063, 8.69150),
+        (50.09878, 8.68752),
+    ]
+
+
+def test_encode_decode_roundtrip():
+    points = [(51.0, 3.8), (51.01, 3.81), (50.99, 3.79), (50.9, 4.4)]
+    assert api.decode_flexible_polyline(encode_polyline(points)) == points
+
+
+def test_decode_rejects_garbage():
+    with pytest.raises(ValueError):
+        api.decode_flexible_polyline("!!!")
+    with pytest.raises(ValueError):
+        api.decode_flexible_polyline("")
+
+
+def _response():
+    # Section 1: 5 points, 0.01 degree latitude apart (about 1.11 km each).
+    section1 = [(51.00 + i * 0.01, 3.80) for i in range(5)]
+    # Section 2 continues from the end of section 1.
+    section2 = [(51.04 + i * 0.01, 3.80) for i in range(4)]
+    return {
+        "routes": [
+            {
+                "id": "r1",
+                "sections": [
+                    {
+                        "summary": {"duration": 1800, "baseDuration": 1500, "length": 4450},
+                        "polyline": encode_polyline(section1),
+                        "spans": [
+                            {"offset": 0},
+                            {"offset": 3, "incidents": [0]},
+                        ],
+                        "incidents": [
+                            {
+                                "id": "inc-1",
+                                "type": "accident",
+                                "criticality": "major",
+                                "description": "Accident",
+                                "validFrom": "2026-11-29T14:00:00Z",
+                                "validUntil": "2026-11-29T16:00:00Z",
+                            }
+                        ],
+                    },
+                    {
+                        "summary": {"duration": 600, "baseDuration": 540, "length": 3340},
+                        "polyline": encode_polyline(section2),
+                        "spans": [
+                            # Same incident id again: must not be counted twice.
+                            {"offset": 0, "incidents": [0]},
+                            {"offset": 2, "incidents": [1]},
+                        ],
+                        "incidents": [
+                            {"id": "inc-1", "type": "accident", "criticality": "major"},
+                            {"id": "inc-2", "type": "construction", "criticality": "critical"},
+                        ],
+                    },
+                ],
+            }
+        ]
+    }
+
+
+def test_parse_route_totals_and_delay():
+    result = api.parse_route_response(_response())
+    assert result.duration_min == 40.0
+    assert result.base_duration_min == 34.0
+    assert result.delay_min == 6.0
+    assert result.length_km == 7.8
+
+
+def test_parse_incidents_deduplicated_and_ordered():
+    result = api.parse_route_response(_response())
+    assert [i.id for i in result.incidents] == ["inc-1", "inc-2"]
+    first, second = result.incidents
+    assert first.latitude == pytest.approx(51.03)
+    assert first.distance_km == pytest.approx(3.3, abs=0.1)
+    # Second section starts after the first section's 4.45 km, offset 2 = ~2.2 km.
+    assert second.distance_km == pytest.approx(6.7, abs=0.2)
+    assert result.max_criticality == "critical"
+
+
+def test_incident_without_span_is_kept_without_position():
+    data = _response()
+    data["routes"][0]["sections"][0]["incidents"].append(
+        {"id": "inc-3", "type": "roadClosure", "criticality": "minor"}
+    )
+    result = api.parse_route_response(data)
+    last = result.incidents[-1]
+    assert last.id == "inc-3"
+    assert last.distance_km is None and last.latitude is None
+
+
+def test_no_incidents_gives_none_severity():
+    data = _response()
+    for section in data["routes"][0]["sections"]:
+        section["spans"] = []
+        section["incidents"] = []
+    result = api.parse_route_response(data)
+    assert result.incidents == []
+    assert result.max_criticality == "none"
+
+
+def test_negative_delay_is_clamped():
+    result = api.RouteResult(duration_min=10, base_duration_min=12, length_km=5)
+    assert result.delay_min == 0.0
+
+
+def test_empty_response_raises():
+    with pytest.raises(api.HereApiError):
+        api.parse_route_response({"routes": []})

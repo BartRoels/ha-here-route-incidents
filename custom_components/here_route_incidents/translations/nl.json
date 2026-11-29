@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HERE-route",
+        "description": "Voeg één route toe. HERE geeft de verkeersincidenten die op deze route liggen en hoeveel tijd het verkeer kost. Maak één item per route (bijvoorbeeld per persoon of richting).",
+        "data": {
+          "name": "Naam",
+          "api_key": "HERE API-sleutel",
+          "origin": "Vertrekpunt",
+          "destination": "Bestemming"
+        },
+        "data_description": {
+          "name": "Bijvoorbeeld \"Woon-werk heen\".",
+          "api_key": "Vooraf ingevuld als er al een HERE Travel Time-item bestaat. Een gratis HERE API-sleutel volstaat.",
+          "origin": "Kies het vertrekpunt op de kaart.",
+          "destination": "Kies de bestemming op de kaart."
+        }
+      },
+      "reauth_confirm": {
+        "title": "HERE API-sleutel geweigerd",
+        "description": "HERE aanvaardt de API-sleutel niet meer. Geef een geldige sleutel in.",
+        "data": {
+          "api_key": "HERE API-sleutel"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "HERE is niet bereikbaar of de aanvraag mislukte. Controleer de route en je verbinding.",
+      "invalid_auth": "HERE heeft de API-sleutel geweigerd.",
+      "unknown": "Onverwachte fout. Bekijk het Home Assistant-logboek."
+    },
+    "abort": {
+      "already_configured": "Deze route is al ingesteld.",
+      "reauth_successful": "De nieuwe API-sleutel is opgeslagen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Instellingen voor opvraging en verstoring",
+        "description": "Elke verversing gebruikt één HERE-aanvraag. Beperk het actieve tijdvenster tot je pendeluren om aanvragen te sparen.",
+        "data": {
+          "scan_interval": "Verversingsinterval",
+          "delay_threshold": "Drempel voor verstoring",
+          "active_from": "Actief vanaf",
+          "active_until": "Actief tot",
+          "weekdays_only": "Alleen weekdagen"
+        },
+        "data_description": {
+          "scan_interval": "Minuten tussen HERE-aanvragen terwijl actief.",
+          "delay_threshold": "De sensor Verstoring gaat aan bij een incident én minstens zoveel minuten vertraging door verkeer.",
+          "active_from": "Buiten het actieve tijdvenster worden geen aanvragen gedaan en blijven de laatste waarden staan.",
+          "active_until": "Is dit vroeger dan het begin, dan loopt het tijdvenster door na middernacht.",
+          "weekdays_only": "Geen aanvragen op zaterdag en zondag."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "incident_on_route": {
+        "name": "Incident op route"
+      },
+      "disruption": {
+        "name": "Verstoring"
+      }
+    },
+    "sensor": {
+      "incident_count": {
+        "name": "Incidenten op route"
+      },
+      "delay": {
+        "name": "Vertraging door verkeer"
+      },
+      "severity": {
+        "name": "Ernst zwaarste incident",
+        "state": {
+          "none": "Geen",
+          "low": "Laag",
+          "minor": "Beperkt",
+          "major": "Groot",
+          "critical": "Kritiek"
+        }
+      },
+      "last_update": {
+        "name": "Laatste update"
+      }
+    }
+  }
+}

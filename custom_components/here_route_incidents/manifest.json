@@ -1,0 +1,13 @@
+{
+  "domain": "here_route_incidents",
+  "name": "HERE Route Incidents",
+  "codeowners": ["@BartRoels"],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/BartRoels/ha-here-route-incidents",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/BartRoels/ha-here-route-incidents/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

@@ -1,0 +1,91 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "HERE route",
+        "description": "Add one route. HERE returns the traffic incidents that are on this route and how much time traffic costs. Create one entry per route (for example one per person or direction).",
+        "data": {
+          "name": "Name",
+          "api_key": "HERE API key",
+          "origin": "Origin",
+          "destination": "Destination"
+        },
+        "data_description": {
+          "name": "For example \"Commute Home to Work\".",
+          "api_key": "Prefilled when a HERE Travel Time entry already exists. A free HERE API key works.",
+          "origin": "Pick the start point on the map.",
+          "destination": "Pick the end point on the map."
+        }
+      },
+      "reauth_confirm": {
+        "title": "HERE API key rejected",
+        "description": "HERE no longer accepts the API key. Enter a valid key.",
+        "data": {
+          "api_key": "HERE API key"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach HERE or the request failed. Check the route and your connection.",
+      "invalid_auth": "HERE rejected the API key.",
+      "unknown": "Unexpected error. Check the Home Assistant log."
+    },
+    "abort": {
+      "already_configured": "This route is already configured.",
+      "reauth_successful": "The new API key was saved."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Polling and disruption settings",
+        "description": "Every refresh uses one HERE request. Limit the active window to your commute hours to save requests.",
+        "data": {
+          "scan_interval": "Refresh interval",
+          "delay_threshold": "Disruption threshold",
+          "active_from": "Active from",
+          "active_until": "Active until",
+          "weekdays_only": "Weekdays only"
+        },
+        "data_description": {
+          "scan_interval": "Minutes between HERE requests while active.",
+          "delay_threshold": "The Disruption sensor turns on when there is an incident and traffic costs at least this many minutes.",
+          "active_from": "Outside the active window no requests are made and the last values are kept.",
+          "active_until": "If this is earlier than the start time the window runs past midnight.",
+          "weekdays_only": "No requests on Saturday and Sunday."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "incident_on_route": {
+        "name": "Incident on route"
+      },
+      "disruption": {
+        "name": "Disruption"
+      }
+    },
+    "sensor": {
+      "incident_count": {
+        "name": "Incidents on route"
+      },
+      "delay": {
+        "name": "Traffic delay"
+      },
+      "severity": {
+        "name": "Worst incident severity",
+        "state": {
+          "none": "None",
+          "low": "Low",
+          "minor": "Minor",
+          "major": "Major",
+          "critical": "Critical"
+        }
+      },
+      "last_update": {
+        "name": "Last update"
+      }
+    }
+  }
+}

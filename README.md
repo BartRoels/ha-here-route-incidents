@@ -1,1 +1,105 @@
-# ha-here-route-incidents
+# HERE Route Incidents — Home Assistant Integration
+
+[![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+
+Shows the **traffic incidents on your own route** and how much time traffic costs you, using the HERE Routing API v8.
+
+The built-in *HERE Travel Time* integration only gives you travel times. This integration asks HERE for the same route and also returns the incidents that sit **on that route** (accidents, roadworks, closures), so you do not need to draw a corridor or filter by road name yourself.
+
+## Entities (per route)
+
+| Entity | Type | Description |
+|---|---|---|
+| `binary_sensor.<name>_incident_on_route` | Binary sensor | On when HERE reports at least one incident on the route. The `incidents` attribute lists each one: type, criticality, description, validity, coordinates and distance from the start |
+| `binary_sensor.<name>_disruption` | Binary sensor | On when there is an incident **and** traffic costs at least the configured number of minutes |
+| `sensor.<name>_incidents_on_route` | Sensor | Number of incidents on the route |
+| `sensor.<name>_traffic_delay` | Sensor | Minutes lost to traffic (duration with traffic minus duration without) |
+| `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
+| `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
+
+## Installation
+
+### HACS (recommended)
+1. Add `https://github.com/BartRoels/ha-here-route-incidents` as a **custom repository** in HACS (type: Integration)
+2. Install **HERE Route Incidents**
+3. Restart Home Assistant
+
+### Manual
+Copy the `custom_components/here_route_incidents` folder to your `/config/custom_components/` directory and restart.
+
+## Configuration
+
+Go to **Settings → Devices & Services → Add Integration** and search for **HERE Route Incidents**.
+
+| Field | Description |
+|---|---|
+| **Name** | For example "Commute Home to Work" |
+| **HERE API key** | Prefilled when a HERE Travel Time entry already exists |
+| **Origin / Destination** | Picked on the map |
+
+Add one entry per route. For a round trip, add the reverse direction as a second entry.
+
+### Options
+
+Open the integration and choose **Configure**:
+
+| Option | Default | Description |
+|---|---|---|
+| Refresh interval | 5 min | Minutes between HERE requests |
+| Disruption threshold | 8 min | Delay at which the disruption sensor turns on (when there is also an incident) |
+| Active from / until | 00:00–23:59 | Outside this window no requests are made and the last values are kept. If *until* is earlier than *from*, the window runs past midnight |
+| Weekdays only | off | No requests on Saturday and Sunday |
+
+**Request budget:** every refresh is one HERE request per route. A route refreshed every 5 minutes around the clock is 288 requests a day. Check the limits of your HERE plan and use the active window (for example 06:00–10:00 and a second entry for the evening) to stay inside them.
+
+## Check your route first
+
+Incident data depends on HERE's coverage of your region. Before installing, you can see what HERE returns for your route:
+
+```bash
+pip install aiohttp
+export HERE_API_KEY="your key"
+python3 scripts/test_route.py --origin 51.05,3.72 --destination 50.85,4.35
+```
+
+Use your own coordinates. The script prints the travel time with and without traffic and every incident on the route. No coordinates or keys are stored in this repository.
+
+## Example: notify when your commute is disrupted
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: binary_sensor.commute_home_to_work_disruption
+    to: "on"
+actions:
+  - action: notify.notify
+    data:
+      title: "Traffic on your commute"
+      message: >
+        {{ states('sensor.commute_home_to_work_incidents_on_route') }} incident(s),
+        about {{ states('sensor.commute_home_to_work_traffic_delay') }} min delay.
+```
+
+Entity IDs depend on the name you gave the route.
+
+## How it works
+
+One request per refresh to `https://router.hereapi.com/v8/routes` with `return=polyline,incidents,summary` and `spans=incidents`:
+
+- `summary.duration` (with traffic) minus `summary.baseDuration` gives the traffic delay.
+- Each `span` says where along the route an incident sits. The route polyline is decoded to turn that position into coordinates and a distance from the start.
+
+## Limitations
+
+- Only incidents HERE knows about and links to your route show up. Coverage differs per country.
+- HERE's incident description is short and has no queue length.
+- The disruption sensor is a simple rule (incident **and** delay above the threshold), not a prediction.
+
+## Development
+
+```bash
+pip install aiohttp pytest
+python3 -m pytest tests
+```
+
+The HERE client (`api.py`) has no Home Assistant imports, so it is tested on its own.
