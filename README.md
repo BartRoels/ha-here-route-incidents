@@ -24,7 +24,7 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 
 ### Settings as entities
 
-All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Active from* and *Active until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Morning from/until* and *Evening from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
 
 ## Installation
 
@@ -65,29 +65,31 @@ Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ �
 | Option | Default | Description |
 |---|---|---|
 | Refresh automatically | on | Off = no timer. HERE is only queried at start-up and when you press the **Refresh** button (cheapest) |
-| Refresh interval | 10 min | Minutes between HERE requests (automatic refresh only) |
+| Refresh interval | 15 min | Minutes between HERE requests (automatic refresh only) |
 | Disruption threshold | 8 min | Delay at which the disruption sensor turns on (when there is also an incident) |
-| Active from / until | 06:00–20:00 | Outside this window no requests are made and the last values are kept. If *until* is earlier than *from*, the window runs past midnight |
+| Morning from / until | 06:00–10:00 | Requests are made on the refresh interval during this period. If *until* is earlier than *from*, the period runs past midnight |
+| Evening from / until | 15:00–19:00 | Same for the evening period. Outside the morning and evening periods no requests are made and the last values are kept |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
 ## Keeping the cost low
 
-Every refresh is **one HERE request per route**. HERE's free Base Plan currently includes **5,000 requests per month** (it used to be 30,000; check your plan on the HERE platform, as plans change). Roughly what the defaults use, for a route that is active 06:00–20:00 on weekdays:
+Every refresh is **one HERE request per route**. HERE's free Base Plan currently includes **5,000 requests per month** (it used to be 30,000; check your plan on the HERE platform, as plans change). Requests are only made in the morning and evening periods, on weekdays, every refresh interval. Roughly what that uses with the defaults (every 15 minutes, 06:00–10:00 and 15:00–19:00):
 
-| Routes | Every 10 min (default) | Every 15 min |
+| Routes | Defaults (15 min) | Every 10 min |
 |---|---|---|
-| 1 | ~1,800 / month | ~1,200 / month |
-| 2 | ~3,700 / month | ~2,400 / month |
-| 3 | ~5,500 / month | ~3,600 / month |
+| 1 | ~700 / month | ~1,100 / month |
+| 2 | ~1,400 / month | ~2,200 / month |
+| 3 | ~2,150 / month | ~3,250 / month |
+| 4 | ~2,850 / month | ~4,350 / month |
 
 To stay well inside the free plan:
 
 1. **Do not run the built-in *HERE Travel Time* integration next to this one.** It polls around the clock on the same key and quota, and Home Assistant raises the repair "More than one HERE Travel Time integration detected" when you have several. This integration has *Travel time* and *Distance* sensors too: switch your dashboards and automations over, then remove the built-in entries.
-2. **Give each route its own commute window.** The options are per route. Set the morning route to 06:00–10:00 and the evening route to 15:00–19:00 instead of 06:00–20:00 for both. Two routes at 10 minutes then use about 1,000 requests a month in total.
-3. **Use a longer interval.** 15 or 20 minutes is enough for a commute you plan ahead.
+2. **Narrow the periods to your real commute.** The morning and evening periods are options per route. If a route is only driven in the morning, set the evening period to a short slot, or shorten both (for example 07:00–09:00 and 16:00–18:00).
+3. **Use a longer interval.** 15 minutes is the default. 20 or 30 minutes is enough for a commute you plan ahead.
 4. **Keep *Weekdays only* on** if you do not commute at the weekend. Weekend days cost nothing.
-5. **Go manual.** Turn *Refresh automatically* off and press the route's **Refresh** button only when it matters, for example from an automation when you leave the house or at the time you normally depart. The button also works outside the active window. Presses within 30 seconds of each other are ignored.
+5. **Go manual.** Turn *Refresh automatically* off and press the route's **Refresh** button only when it matters, for example from an automation when you leave the house or at the time you normally depart. The button also works outside the morning and evening periods. Presses within 30 seconds of each other are ignored.
 
    ```yaml
    action: button.press

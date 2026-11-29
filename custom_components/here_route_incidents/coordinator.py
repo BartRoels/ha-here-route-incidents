@@ -6,7 +6,7 @@ import logging
 import time
 from typing import Any
 from dataclasses import dataclass, replace
-from datetime import datetime, timedelta
+from datetime import datetime, time, timedelta
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
@@ -24,20 +24,24 @@ from .api import (
     worst_criticality,
 )
 from .const import (
-    CONF_ACTIVE_FROM,
-    CONF_ACTIVE_UNTIL,
     CONF_AUTO_REFRESH,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
+    CONF_EVENING_FROM,
+    CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_MORNING_FROM,
+    CONF_MORNING_UNTIL,
     CONF_ORIGIN_LATITUDE,
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
-    DEFAULT_ACTIVE_FROM,
-    DEFAULT_ACTIVE_UNTIL,
     DEFAULT_AUTO_REFRESH,
+    DEFAULT_EVENING_FROM,
+    DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_MORNING_FROM,
+    DEFAULT_MORNING_UNTIL,
     DEFAULT_SCAN_INTERVAL_MIN,
     DEFAULT_WEEKDAYS_ONLY,
     DOMAIN,
@@ -45,6 +49,17 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _in_window(current: time, start_raw: str, end_raw: str) -> bool:
+    """True when current is inside start..end (inclusive). Handles past-midnight."""
+    start = dt_util.parse_time(str(start_raw))
+    end = dt_util.parse_time(str(end_raw))
+    if start is None or end is None:
+        return False
+    if start <= end:
+        return start <= current <= end
+    return current >= start or current <= end
 
 
 @dataclass
@@ -150,19 +165,24 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             self.async_set_updated_data(replace(self.data, include_roadworks=include))
 
     def _in_active_window(self) -> bool:
-        """True when HERE should be queried right now (local time)."""
+        """True when HERE should be queried right now (local time).
+
+        Active during the morning window or the evening window.
+        """
         options = self.config_entry.options
         now = dt_util.now()
         if options.get(CONF_WEEKDAYS_ONLY, DEFAULT_WEEKDAYS_ONLY) and now.weekday() >= 5:
             return False
-        start = dt_util.parse_time(options.get(CONF_ACTIVE_FROM, DEFAULT_ACTIVE_FROM))
-        end = dt_util.parse_time(options.get(CONF_ACTIVE_UNTIL, DEFAULT_ACTIVE_UNTIL))
-        if start is None or end is None:
-            return True
         current = now.time()
-        if start <= end:
-            return start <= current <= end
-        return current >= start or current <= end  # window spans midnight
+        return _in_window(
+            current,
+            options.get(CONF_MORNING_FROM, DEFAULT_MORNING_FROM),
+            options.get(CONF_MORNING_UNTIL, DEFAULT_MORNING_UNTIL),
+        ) or _in_window(
+            current,
+            options.get(CONF_EVENING_FROM, DEFAULT_EVENING_FROM),
+            options.get(CONF_EVENING_UNTIL, DEFAULT_EVENING_UNTIL),
+        )
 
     async def async_manual_refresh(self) -> bool:
         """Query HERE now, ignoring the active window.

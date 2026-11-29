@@ -11,18 +11,24 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HereRouteConfigEntry
 from .const import (
-    CONF_ACTIVE_FROM,
-    CONF_ACTIVE_UNTIL,
-    DEFAULT_ACTIVE_FROM,
-    DEFAULT_ACTIVE_UNTIL,
+    CONF_EVENING_FROM,
+    CONF_EVENING_UNTIL,
+    CONF_MORNING_FROM,
+    CONF_MORNING_UNTIL,
+    DEFAULT_EVENING_FROM,
+    DEFAULT_EVENING_UNTIL,
+    DEFAULT_MORNING_FROM,
+    DEFAULT_MORNING_UNTIL,
 )
 from .coordinator import HereRouteCoordinator
 from .entity import HereOptionEntity
 
 
 TIMES = (
-    (CONF_ACTIVE_FROM, DEFAULT_ACTIVE_FROM),
-    (CONF_ACTIVE_UNTIL, DEFAULT_ACTIVE_UNTIL),
+    (CONF_MORNING_FROM, DEFAULT_MORNING_FROM),
+    (CONF_MORNING_UNTIL, DEFAULT_MORNING_UNTIL),
+    (CONF_EVENING_FROM, DEFAULT_EVENING_FROM),
+    (CONF_EVENING_UNTIL, DEFAULT_EVENING_UNTIL),
 )
 
 

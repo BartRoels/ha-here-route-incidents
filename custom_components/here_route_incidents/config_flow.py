@@ -31,22 +31,26 @@ from homeassistant.helpers.selector import (
 
 from .api import HereApiError, HereAuthError, HereRouteClient
 from .const import (
-    CONF_ACTIVE_FROM,
-    CONF_ACTIVE_UNTIL,
     CONF_AUTO_REFRESH,
     CONF_DELAY_THRESHOLD,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
+    CONF_EVENING_FROM,
+    CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_MORNING_FROM,
+    CONF_MORNING_UNTIL,
     CONF_ORIGIN_LATITUDE,
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
-    DEFAULT_ACTIVE_FROM,
-    DEFAULT_ACTIVE_UNTIL,
     DEFAULT_AUTO_REFRESH,
     DEFAULT_DELAY_THRESHOLD_MIN,
+    DEFAULT_EVENING_FROM,
+    DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_MORNING_FROM,
+    DEFAULT_MORNING_UNTIL,
     DEFAULT_SCAN_INTERVAL_MIN,
     DEFAULT_WEEKDAYS_ONLY,
     DOMAIN,
@@ -239,12 +243,20 @@ class HereRouteIncidentsOptionsFlow(OptionsFlow):
                     )
                 ),
                 vol.Required(
-                    CONF_ACTIVE_FROM,
-                    default=options.get(CONF_ACTIVE_FROM, DEFAULT_ACTIVE_FROM),
+                    CONF_MORNING_FROM,
+                    default=options.get(CONF_MORNING_FROM, DEFAULT_MORNING_FROM),
                 ): TimeSelector(),
                 vol.Required(
-                    CONF_ACTIVE_UNTIL,
-                    default=options.get(CONF_ACTIVE_UNTIL, DEFAULT_ACTIVE_UNTIL),
+                    CONF_MORNING_UNTIL,
+                    default=options.get(CONF_MORNING_UNTIL, DEFAULT_MORNING_UNTIL),
+                ): TimeSelector(),
+                vol.Required(
+                    CONF_EVENING_FROM,
+                    default=options.get(CONF_EVENING_FROM, DEFAULT_EVENING_FROM),
+                ): TimeSelector(),
+                vol.Required(
+                    CONF_EVENING_UNTIL,
+                    default=options.get(CONF_EVENING_UNTIL, DEFAULT_EVENING_UNTIL),
                 ): TimeSelector(),
                 vol.Required(
                     CONF_WEEKDAYS_ONLY,

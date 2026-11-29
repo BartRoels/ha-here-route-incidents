@@ -41,24 +41,28 @@
     "step": {
       "init": {
         "title": "Instellingen voor opvraging en verstoring",
-        "description": "Elke verversing gebruikt één HERE-aanvraag. Beperk het actieve tijdvenster tot je pendeluren om aanvragen te sparen.",
+        "description": "Elke verversing gebruikt één HERE-aanvraag. Aanvragen gebeuren enkel in de ochtend- en avondperiode.",
         "data": {
           "auto_refresh": "Automatisch verversen",
           "scan_interval": "Verversingsinterval",
           "delay_threshold": "Drempel voor verstoring",
-          "active_from": "Actief vanaf",
-          "active_until": "Actief tot",
           "weekdays_only": "Alleen weekdagen",
-          "include_roadworks": "Wegenwerken als incident tellen"
+          "include_roadworks": "Wegenwerken als incident tellen",
+          "morning_from": "Ochtend vanaf",
+          "morning_until": "Ochtend tot",
+          "evening_from": "Avond vanaf",
+          "evening_until": "Avond tot"
         },
         "data_description": {
           "auto_refresh": "Uit = geen timer: HERE wordt enkel bij het opstarten en via de verversknop bevraagd (zuinigst).",
           "scan_interval": "Minuten tussen HERE-aanvragen terwijl actief (enkel bij automatisch verversen).",
           "delay_threshold": "De sensor Verstoring gaat aan bij een incident én minstens zoveel minuten vertraging door verkeer.",
-          "active_from": "Buiten het actieve tijdvenster worden geen aanvragen gedaan en blijven de laatste waarden staan.",
-          "active_until": "Is dit vroeger dan het begin, dan loopt het tijdvenster door na middernacht.",
           "weekdays_only": "Geen aanvragen op zaterdag en zondag. De laatste waarden blijven staan.",
-          "include_roadworks": "Standaard uit: geplande wegenwerken (sommige duren maanden) tellen enkel mee in de sensor voor wegenwerken, zodat de sensoren voor incident en verstoring bruikbaar blijven."
+          "include_roadworks": "Standaard uit: geplande wegenwerken (sommige duren maanden) tellen enkel mee in de sensor voor wegenwerken, zodat de sensoren voor incident en verstoring bruikbaar blijven.",
+          "morning_from": "Buiten de ochtend- en avondperiode worden geen aanvragen gedaan en blijven de laatste waarden staan.",
+          "morning_until": "Aanvragen gebeuren op het ingestelde verversingsinterval.",
+          "evening_from": "Het begin van de avondperiode.",
+          "evening_until": "Is een einde vroeger dan het begin, dan loopt de periode door na middernacht."
         }
       }
     }
@@ -130,11 +134,17 @@
       }
     },
     "time": {
-      "active_from": {
-        "name": "Actief vanaf"
+      "morning_from": {
+        "name": "Ochtend vanaf"
       },
-      "active_until": {
-        "name": "Actief tot"
+      "morning_until": {
+        "name": "Ochtend tot"
+      },
+      "evening_from": {
+        "name": "Avond vanaf"
+      },
+      "evening_until": {
+        "name": "Avond tot"
       }
     }
   }

@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.2.0] - 2026-11-29
+
+### Changed
+- The single *Active from / until* window is replaced by a morning period (default 06:00–10:00) and an evening period (default 15:00–19:00). Requests are made on the refresh interval inside these periods only. The old window entities are removed automatically. Check the new periods after updating
+- Default refresh interval is now 15 minutes (was 10). Defaults use about 700 requests per route per month
+
 ## [0.1.7] - 2026-11-29
 
 ### Added

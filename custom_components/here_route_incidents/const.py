@@ -15,20 +15,24 @@ CONF_DESTINATION_LONGITUDE = "destination_longitude"
 # Options
 CONF_SCAN_INTERVAL_MIN = "scan_interval"
 CONF_DELAY_THRESHOLD = "delay_threshold"
-CONF_ACTIVE_FROM = "active_from"
-CONF_ACTIVE_UNTIL = "active_until"
+CONF_MORNING_FROM = "morning_from"
+CONF_MORNING_UNTIL = "morning_until"
+CONF_EVENING_FROM = "evening_from"
+CONF_EVENING_UNTIL = "evening_until"
 CONF_WEEKDAYS_ONLY = "weekdays_only"
 CONF_INCLUDE_ROADWORKS = "include_roadworks"
 CONF_AUTO_REFRESH = "auto_refresh"
 
 DEFAULT_INCLUDE_ROADWORKS = False
-DEFAULT_SCAN_INTERVAL_MIN = 10
+DEFAULT_SCAN_INTERVAL_MIN = 15
 DEFAULT_AUTO_REFRESH = True
 # Minimum seconds between two manual refreshes (protects the request budget)
 MANUAL_REFRESH_COOLDOWN_S = 30
 DEFAULT_DELAY_THRESHOLD_MIN = 8
-DEFAULT_ACTIVE_FROM = "06:00:00"
-DEFAULT_ACTIVE_UNTIL = "20:00:00"
+DEFAULT_MORNING_FROM = "06:00:00"
+DEFAULT_MORNING_UNTIL = "10:00:00"
+DEFAULT_EVENING_FROM = "15:00:00"
+DEFAULT_EVENING_UNTIL = "19:00:00"
 DEFAULT_WEEKDAYS_ONLY = True
 
 # Core integration whose API key we offer to reuse
