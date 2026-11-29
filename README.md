@@ -48,11 +48,11 @@ Open the integration and choose **Configure**:
 |---|---|---|
 | Refresh interval | 5 min | Minutes between HERE requests |
 | Disruption threshold | 8 min | Delay at which the disruption sensor turns on (when there is also an incident) |
-| Active from / until | 00:00–23:59 | Outside this window no requests are made and the last values are kept. If *until* is earlier than *from*, the window runs past midnight |
+| Active from / until | 06:00–20:00 | Outside this window no requests are made and the last values are kept. If *until* is earlier than *from*, the window runs past midnight |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
-**Request budget:** every refresh is one HERE request per route. A route refreshed every 5 minutes around the clock is 288 requests a day. Check the limits of your HERE plan and use the active window (for example 06:00–10:00 and a second entry for the evening) to stay inside them.
+**Request budget:** every refresh is one HERE request per route. With the defaults (every 5 minutes, 06:00–20:00, weekdays only) that is 168 requests per route on a weekday and none at the weekend. Check the limits of your HERE plan. A narrower window (for example 06:00–10:00) uses even fewer.
 
 ## Check your route first
 
