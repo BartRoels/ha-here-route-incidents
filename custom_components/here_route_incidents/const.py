@@ -15,6 +15,8 @@ CONF_DESTINATION_LONGITUDE = "destination_longitude"
 # Options
 CONF_SCAN_INTERVAL_MIN = "scan_interval"
 CONF_DELAY_THRESHOLD = "delay_threshold"
+CONF_MORNING_ENABLED = "morning_enabled"
+CONF_EVENING_ENABLED = "evening_enabled"
 CONF_MORNING_FROM = "morning_from"
 CONF_MORNING_UNTIL = "morning_until"
 CONF_EVENING_FROM = "evening_from"
@@ -29,6 +31,8 @@ DEFAULT_AUTO_REFRESH = True
 # Minimum seconds between two manual refreshes (protects the request budget)
 MANUAL_REFRESH_COOLDOWN_S = 30
 DEFAULT_DELAY_THRESHOLD_MIN = 8
+DEFAULT_MORNING_ENABLED = True
+DEFAULT_EVENING_ENABLED = True
 DEFAULT_MORNING_FROM = "06:00:00"
 DEFAULT_MORNING_UNTIL = "10:00:00"
 DEFAULT_EVENING_FROM = "15:00:00"

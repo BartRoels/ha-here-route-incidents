@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.3.0] - 2026-11-29
+
+### Added
+- *Morning period enabled* and *Evening period enabled* switches (and options) to turn each period on or off without changing its times. A period that is off makes no requests
+
 ## [0.2.2] - 2026-11-29
 
 ### Fixed

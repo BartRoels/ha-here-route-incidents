@@ -48,8 +48,10 @@
           "delay_threshold": "Disruption threshold",
           "weekdays_only": "Weekdays only",
           "include_roadworks": "Count roadworks as incidents",
+          "morning_enabled": "Morning period enabled",
           "morning_from": "Morning from",
           "morning_until": "Morning until",
+          "evening_enabled": "Evening period enabled",
           "evening_from": "Evening from",
           "evening_until": "Evening until"
         },
@@ -62,7 +64,9 @@
           "morning_from": "Outside the morning and evening periods no requests are made and the last values are kept.",
           "morning_until": "Requests are made on the refresh interval.",
           "evening_from": "Start of the evening period.",
-          "evening_until": "If an end is earlier than its start the period runs past midnight."
+          "evening_until": "If an end is earlier than its start the period runs past midnight.",
+          "morning_enabled": "Off = no requests in the morning.",
+          "evening_enabled": "Off = no requests in the evening."
         }
       }
     }
@@ -123,6 +127,12 @@
       },
       "include_roadworks": {
         "name": "Count roadworks as incidents"
+      },
+      "morning_enabled": {
+        "name": "Morning period enabled"
+      },
+      "evening_enabled": {
+        "name": "Evening period enabled"
       }
     },
     "number": {

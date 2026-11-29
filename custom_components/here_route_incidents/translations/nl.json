@@ -48,8 +48,10 @@
           "delay_threshold": "Drempel voor verstoring",
           "weekdays_only": "Alleen weekdagen",
           "include_roadworks": "Wegenwerken als incident tellen",
+          "morning_enabled": "Ochtendperiode actief",
           "morning_from": "Ochtend vanaf",
           "morning_until": "Ochtend tot",
+          "evening_enabled": "Avondperiode actief",
           "evening_from": "Avond vanaf",
           "evening_until": "Avond tot"
         },
@@ -62,7 +64,9 @@
           "morning_from": "Buiten de ochtend- en avondperiode worden geen aanvragen gedaan en blijven de laatste waarden staan.",
           "morning_until": "Aanvragen gebeuren op het ingestelde verversingsinterval.",
           "evening_from": "Het begin van de avondperiode.",
-          "evening_until": "Is een einde vroeger dan het begin, dan loopt de periode door na middernacht."
+          "evening_until": "Is een einde vroeger dan het begin, dan loopt de periode door na middernacht.",
+          "morning_enabled": "Uit = in de ochtend geen aanvragen.",
+          "evening_enabled": "Uit = in de avond geen aanvragen."
         }
       }
     }
@@ -123,6 +127,12 @@
       },
       "include_roadworks": {
         "name": "Wegenwerken als incident tellen"
+      },
+      "morning_enabled": {
+        "name": "Ochtendperiode actief"
+      },
+      "evening_enabled": {
+        "name": "Avondperiode actief"
       }
     },
     "number": {

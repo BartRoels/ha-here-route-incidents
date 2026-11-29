@@ -28,9 +28,11 @@ from .const import (
     CONF_AUTO_REFRESH,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
+    CONF_EVENING_ENABLED,
     CONF_EVENING_FROM,
     CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_MORNING_ENABLED,
     CONF_MORNING_FROM,
     CONF_MORNING_UNTIL,
     CONF_ORIGIN_LATITUDE,
@@ -38,9 +40,11 @@ from .const import (
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
     DEFAULT_AUTO_REFRESH,
+    DEFAULT_EVENING_ENABLED,
     DEFAULT_EVENING_FROM,
     DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_MORNING_ENABLED,
     DEFAULT_MORNING_FROM,
     DEFAULT_MORNING_UNTIL,
     DEFAULT_SCAN_INTERVAL_MIN,
@@ -168,22 +172,24 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
     def _in_active_window(self) -> bool:
         """True when HERE should be queried right now (local time).
 
-        Active during the morning window or the evening window.
+        Active during the enabled morning and/or evening period.
         """
         options = self.config_entry.options
         now = dt_util.now()
         if options.get(CONF_WEEKDAYS_ONLY, DEFAULT_WEEKDAYS_ONLY) and now.weekday() >= 5:
             return False
         current = now.time()
-        return _in_window(
+        morning = options.get(CONF_MORNING_ENABLED, DEFAULT_MORNING_ENABLED) and _in_window(
             current,
             options.get(CONF_MORNING_FROM, DEFAULT_MORNING_FROM),
             options.get(CONF_MORNING_UNTIL, DEFAULT_MORNING_UNTIL),
-        ) or _in_window(
+        )
+        evening = options.get(CONF_EVENING_ENABLED, DEFAULT_EVENING_ENABLED) and _in_window(
             current,
             options.get(CONF_EVENING_FROM, DEFAULT_EVENING_FROM),
             options.get(CONF_EVENING_UNTIL, DEFAULT_EVENING_UNTIL),
         )
+        return bool(morning or evening)
 
     async def async_manual_refresh(self) -> bool:
         """Query HERE now, ignoring the active window.

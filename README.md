@@ -28,7 +28,7 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 
 ### Settings as entities
 
-All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Morning from/until* and *Evening from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Morning period enabled*, *Evening period enabled*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Morning from/until* and *Evening from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
 
 ## Installation
 
@@ -71,7 +71,9 @@ Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ �
 | Refresh automatically | on | Off = no timer. HERE is only queried at start-up and when you press the **Refresh** button (cheapest) |
 | Refresh interval | 15 min | Minutes between HERE requests (automatic refresh only) |
 | Disruption threshold | 8 min | Delay at which the disruption sensor turns on (when there is also an incident) |
+| Morning period enabled | on | Off = no requests in the morning, without changing the times |
 | Morning from / until | 06:00–10:00 | Requests are made on the refresh interval during this period. If *until* is earlier than *from*, the period runs past midnight |
+| Evening period enabled | on | Off = no requests in the evening |
 | Evening from / until | 15:00–19:00 | Same for the evening period. Outside the morning and evening periods no requests are made and the last values are kept |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
@@ -93,7 +95,8 @@ To stay well inside the free plan:
 2. **Narrow the periods to your real commute.** The morning and evening periods are options per route. If a route is only driven in the morning, set the evening period to a short slot, or shorten both (for example 07:00–09:00 and 16:00–18:00).
 3. **Use a longer interval.** 15 minutes is the default. 20 or 30 minutes is enough for a commute you plan ahead.
 4. **Keep *Weekdays only* on** if you do not commute at the weekend. Weekend days cost nothing.
-5. **Go manual.** Turn *Refresh automatically* off and press the route's **Refresh** button only when it matters, for example from an automation when you leave the house or at the time you normally depart. The button also works outside the morning and evening periods. Presses within 30 seconds of each other are ignored.
+5. **Switch a period off when you do not need it.** Turn *Morning period enabled* or *Evening period enabled* off (for example on holiday or when working from home), manually or from an automation. A period that is off makes no requests.
+6. **Go manual.** Turn *Refresh automatically* off and press the route's **Refresh** button only when it matters, for example from an automation when you leave the house or at the time you normally depart. The button also works outside the morning and evening periods. Presses within 30 seconds of each other are ignored.
 
    ```yaml
    action: button.press
@@ -101,11 +104,11 @@ To stay well inside the free plan:
      entity_id: button.work_refresh   # your route's Refresh button
    ```
 
-6. **Only add the routes you need.** Every route is its own request on every refresh.
-7. **Disable a route you do not use for a while** (**Disable** on its entry): a disabled entry makes no requests.
-8. **Mind the side effects.** Starting or restarting Home Assistant, adding a route and reloading the integration each make one request per route.
-9. **Watch your usage.** Each route has a *HERE requests this month* sensor. Add them together for the total of this integration (it does not include other apps on the same key, so HERE's usage dashboard stays the source of truth).
-10. **Use a separate key and a usage alert.** A separate API key per purpose lets you see what uses the quota. In your HERE account, open **Billing & Usage** for the usage report and set a usage alert (for example at 80% of the free quota), so a wrong interval can never run up costs.
+7. **Only add the routes you need.** Every route is its own request on every refresh.
+8. **Disable a route you do not use for a while** (**Disable** on its entry): a disabled entry makes no requests.
+9. **Mind the side effects.** Starting or restarting Home Assistant, adding a route and reloading the integration each make one request per route.
+10. **Watch your usage.** Each route has a *HERE requests this month* sensor. Add them together for the total of this integration (it does not include other apps on the same key, so HERE's usage dashboard stays the source of truth).
+11. **Use a separate key and a usage alert.** A separate API key per purpose lets you see what uses the quota. In your HERE account, open **Billing & Usage** for the usage report and set a usage alert (for example at 80% of the free quota), so a wrong interval can never run up costs.
 
 ## Check your route first
 
