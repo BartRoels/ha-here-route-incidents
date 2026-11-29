@@ -148,7 +148,7 @@ Good to know: Google shows the incidents as numbered stops and snaps each one to
 
 With *Alternative routes* at 1 (default) or 2, HERE also returns other routes. `sensor.<name>_best_route` then shows the roads of the fastest one, and its `alternatives` attribute lists the others with their extra minutes. Fill in *Preferred route* (for example `E40`) to get `binary_sensor.<name>_reroute_advised`. Use `scripts/test_alternatives.py` first to see what HERE returns for your trip.
 
-A card like the Waze one (route name, roads in blue, travel time on the right) with a Tile card plus a template, or with the Mushroom template card:
+A card with the route name, the roads of the best route and the travel time on the right, built with the Mushroom template card:
 
 ```yaml
 type: custom:mushroom-template-card
