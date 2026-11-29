@@ -327,5 +327,10 @@ class HereRouteClient:
         except aiohttp.ClientError as err:
             # Do not include str(err): it can contain the request URL and API key.
             raise HereApiError(f"cannot reach HERE ({type(err).__name__})") from err
+        except ValueError as err:
+            raise HereApiError("HERE returned invalid JSON") from err
 
-        return parse_route_response(data)
+        try:
+            return parse_route_response(data)
+        except (KeyError, TypeError, ValueError, AttributeError) as err:
+            raise HereApiError("HERE returned an unexpected response format") from err

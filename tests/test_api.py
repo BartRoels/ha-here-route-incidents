@@ -194,3 +194,84 @@ def test_only_roadworks_means_no_reported_incidents():
 def test_delay_is_rounded():
     result = api.RouteResult(duration_min=60.9, base_duration_min=55.3, length_km=1)
     assert result.delay_min == 5.6
+
+
+class _FakeResponse:
+    def __init__(self, status=200, json_data=None, json_error=None, text=""):
+        self.status = status
+        self._json = json_data
+        self._json_error = json_error
+        self._text = text
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def json(self):
+        if self._json_error:
+            raise self._json_error
+        return self._json
+
+    async def text(self):
+        return self._text
+
+
+class _FakeSession:
+    def __init__(self, response=None, error=None):
+        self._response = response
+        self._error = error
+
+    def get(self, url, params=None, timeout=None):
+        if self._error:
+            raise self._error
+        return self._response
+
+
+def _run(coro):
+    import asyncio
+
+    return asyncio.run(coro)
+
+
+def _client(session):
+    return api.HereRouteClient(session, "SECRET-KEY-123")
+
+
+def test_client_maps_401_to_auth_error():
+    session = _FakeSession(_FakeResponse(status=401))
+    with pytest.raises(api.HereAuthError):
+        _run(_client(session).async_get_route((1, 1), (2, 2)))
+
+
+def test_client_maps_429_to_rate_limit():
+    session = _FakeSession(_FakeResponse(status=429))
+    with pytest.raises(api.HereRateLimitError):
+        _run(_client(session).async_get_route((1, 1), (2, 2)))
+
+
+def test_client_invalid_json_is_wrapped():
+    session = _FakeSession(_FakeResponse(json_error=ValueError("boom")))
+    with pytest.raises(api.HereApiError):
+        _run(_client(session).async_get_route((1, 1), (2, 2)))
+
+
+def test_client_unexpected_structure_is_wrapped():
+    session = _FakeSession(_FakeResponse(json_data={"routes": [{"sections": ["x"]}]}))
+    with pytest.raises(api.HereApiError):
+        _run(_client(session).async_get_route((1, 1), (2, 2)))
+
+
+def test_client_network_error_does_not_leak_the_api_key():
+    import aiohttp
+
+    session = _FakeSession(
+        error=aiohttp.ClientConnectionError(
+            "Cannot connect to https://router.hereapi.com/v8/routes?apiKey=SECRET-KEY-123"
+        )
+    )
+    with pytest.raises(api.HereApiError) as excinfo:
+        _run(_client(session).async_get_route((1, 1), (2, 2)))
+    assert "SECRET-KEY-123" not in str(excinfo.value)
+    assert "apiKey" not in str(excinfo.value)

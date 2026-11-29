@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from collections.abc import Mapping
 from typing import Any
@@ -23,6 +24,9 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
     TimeSelector,
 )
 
@@ -59,6 +63,17 @@ async def _check_route(
     """Make one real request so a bad key or route fails in the form."""
     client = HereRouteClient(async_get_clientsession(hass), api_key)
     await client.async_get_route(origin, destination)
+
+
+_API_KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
+
+
+def _route_unique_id(origin: tuple[float, float], destination: tuple[float, float]) -> str:
+    """Stable id for a route. Hashed so home coordinates are not stored in it."""
+    raw = (
+        f"{origin[0]:.4f},{origin[1]:.4f}->{destination[0]:.4f},{destination[1]:.4f}"
+    )
+    return hashlib.sha256(raw.encode()).hexdigest()[:32]
 
 
 def _error_for(err: Exception) -> str:
@@ -106,10 +121,7 @@ class HereRouteIncidentsConfigFlow(ConfigFlow, domain=DOMAIN):
                     _LOGGER.exception("Unexpected error validating HERE route")
                 errors["base"] = _error_for(err)
             else:
-                await self.async_set_unique_id(
-                    f"{origin_pt[0]:.4f},{origin_pt[1]:.4f}"
-                    f"->{destination_pt[0]:.4f},{destination_pt[1]:.4f}"
-                )
+                await self.async_set_unique_id(_route_unique_id(origin_pt, destination_pt))
                 self._abort_if_unique_id_configured()
                 return self.async_create_entry(
                     title=user_input[CONF_NAME],
@@ -125,7 +137,7 @@ class HereRouteIncidentsConfigFlow(ConfigFlow, domain=DOMAIN):
         schema = vol.Schema(
             {
                 vol.Required(CONF_NAME): str,
-                vol.Required(CONF_API_KEY): str,
+                vol.Required(CONF_API_KEY): _API_KEY_SELECTOR,
                 vol.Required(CONF_ORIGIN): LocationSelector(),
                 vol.Required(CONF_DESTINATION): LocationSelector(),
             }
@@ -176,7 +188,7 @@ class HereRouteIncidentsConfigFlow(ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="reauth_confirm",
-            data_schema=vol.Schema({vol.Required(CONF_API_KEY): str}),
+            data_schema=vol.Schema({vol.Required(CONF_API_KEY): _API_KEY_SELECTOR}),
             errors=errors,
         )
 

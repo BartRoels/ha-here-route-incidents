@@ -3,3 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 .env
+# Raw HERE responses contain your route geometry: never commit them
+here_response*.json
+route_*.json
+*.raw.json

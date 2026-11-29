@@ -8,7 +8,8 @@ Usage:
 
 Optional:
     --raw          also print the raw JSON response
-    --save FILE    save the raw JSON response to FILE (for test fixtures)
+    --save FILE    save the raw JSON response to FILE. The file contains your
+                   route geometry (so, where you live): do not commit or share it
 
 No coordinates or keys are stored in this repository on purpose: pass them
 on the command line or through the environment.

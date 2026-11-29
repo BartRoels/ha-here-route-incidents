@@ -91,6 +91,14 @@ One request per refresh to `https://router.hereapi.com/v8/routes` with `return=p
 - `summary.duration` (with traffic) minus `summary.baseDuration` gives the traffic delay.
 - Each `span` says where along the route an incident sits. The route polyline is decoded to turn that position into coordinates and a distance from the start.
 
+## Privacy and security
+
+- **What is sent to HERE:** your API key and the origin and destination coordinates of each route, on every refresh, over HTTPS to `router.hereapi.com`. Nothing else leaves your Home Assistant.
+- **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it.
+- **Incident coordinates** in the entity attributes are positions of incidents on the route, not your start or end point.
+- **Use a separate HERE API key** for this integration if you can, and set a usage alert at HERE so a mistake in an automation or interval can never run up costs.
+- **Do not commit** raw responses saved with `--save`: they contain your route geometry. The repository ignores the usual file names.
+
 ## Limitations
 
 - Only incidents HERE knows about and links to your route show up. Coverage differs per country.
