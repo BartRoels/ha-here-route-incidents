@@ -115,6 +115,69 @@ def haversine_m(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 # --------------------------------------------------------------------------
+# Google Maps links
+# --------------------------------------------------------------------------
+
+GOOGLE_MAPS_MAX_WAYPOINTS = 9
+
+
+def _coord(lat: float, lon: float) -> str:
+    return f"{lat:.5f},{lon:.5f}"
+
+
+def google_maps_place_url(latitude: float, longitude: float) -> str:
+    """Link that opens one position in Google Maps."""
+    return (
+        "https://www.google.com/maps/search/?api=1&query="
+        f"{_coord(latitude, longitude)}"
+    )
+
+
+def google_maps_route_url(
+    origin: tuple[float, float],
+    destination: tuple[float, float],
+    route_points: list[tuple[float, float, float]],
+    incidents: list["Incident"],
+    max_waypoints: int = GOOGLE_MAPS_MAX_WAYPOINTS,
+) -> str:
+    """Google Maps directions link for the route, with the incidents as stops.
+
+    The incidents (most severe first, up to five) are waypoints. The remaining
+    waypoints are points spread along HERE's route, so Google follows that road
+    and not its own preferred one. Google Maps allows at most nine waypoints.
+    """
+    located = [i for i in incidents if i.latitude is not None and i.longitude is not None]
+    located.sort(
+        key=lambda i: (
+            -CRITICALITY_ORDER.get((i.criticality or "").lower(), 1),
+            i.distance_km or 0.0,
+        )
+    )
+    chosen = located[: min(5, max_waypoints)]
+    stops: list[tuple[float, float, float]] = [
+        (i.latitude, i.longitude, i.distance_km or 0.0) for i in chosen  # type: ignore[misc]
+    ]
+
+    anchors = min(4, max_waypoints - len(stops))
+    if anchors > 0 and len(route_points) > 2:
+        total = route_points[-1][2]
+        for n in range(1, anchors + 1):
+            target = total * n / (anchors + 1)
+            lat, lon, dist = min(route_points, key=lambda p: abs(p[2] - target))
+            if all(abs(dist - s[2]) > 1.0 for s in stops):  # not next to an incident
+                stops.append((lat, lon, dist))
+
+    stops.sort(key=lambda s: s[2])
+    url = (
+        "https://www.google.com/maps/dir/?api=1&travelmode=driving"
+        f"&origin={_coord(*origin)}&destination={_coord(*destination)}"
+    )
+    if stops:
+        url += "&waypoints=" + "%7C".join(_coord(s[0], s[1]) for s in stops)
+    return url
+
+
+# --------------------------------------------------------------------------
 # Result model
 # --------------------------------------------------------------------------
 
@@ -149,6 +212,11 @@ class Incident:
             "latitude": self.latitude,
             "longitude": self.longitude,
             "distance_km": self.distance_km,
+            "maps_url": (
+                google_maps_place_url(self.latitude, self.longitude)
+                if self.latitude is not None and self.longitude is not None
+                else None
+            ),
         }
 
 
@@ -160,6 +228,10 @@ class RouteResult:
     base_duration_min: float  # without traffic
     length_km: float
     incidents: list[Incident] = field(default_factory=list)
+    # (latitude, longitude, km from start) along the route; used for map links
+    route_points: list[tuple[float, float, float]] = field(
+        default_factory=list, repr=False
+    )
 
     @property
     def delay_min(self) -> float:
@@ -214,6 +286,7 @@ def parse_route_response(data: dict[str, Any]) -> RouteResult:
     total_length = 0.0
     section_start_m = 0.0
     found: dict[str, Incident] = {}
+    route_points: list[tuple[float, float, float]] = []
 
     for section_index, section in enumerate(sections):
         summary = section.get("summary") or {}
@@ -233,6 +306,10 @@ def parse_route_response(data: dict[str, Any]) -> RouteResult:
         cumulative = [0.0]
         for i in range(1, len(polyline)):
             cumulative.append(cumulative[-1] + haversine_m(polyline[i - 1], polyline[i]))
+        route_points.extend(
+            (lat, lon, round((section_start_m + cumulative[i]) / 1000, 3))
+            for i, (lat, lon) in enumerate(polyline)
+        )
 
         raw_incidents = section.get("incidents") or []
 
@@ -271,6 +348,7 @@ def parse_route_response(data: dict[str, Any]) -> RouteResult:
         base_duration_min=round(total_base / 60, 1),
         length_km=round(total_length / 1000, 1),
         incidents=incidents,
+        route_points=route_points,
     )
 
 

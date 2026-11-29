@@ -303,3 +303,57 @@ def test_http_error_never_contains_coordinates():
     assert "3.98765" not in message
     assert "SECRETKEY" not in message
     assert "400" in message and "E605001" in message
+
+
+# --------------------------------------------------------------------------
+# Google Maps links
+# --------------------------------------------------------------------------
+
+
+def _incident(lat, lon, dist, crit="major", typ="accident"):
+    return api.Incident(
+        id=f"i{dist}", type=typ, criticality=crit, description="x",
+        valid_from=None, valid_until=None, latitude=lat, longitude=lon, distance_km=dist,
+    )
+
+
+def _points(n=50, length_km=50.0):
+    return [(50.0 + i * 0.001, 4.0 + i * 0.001, round(length_km * i / (n - 1), 3)) for i in range(n)]
+
+
+def test_place_url():
+    assert api.google_maps_place_url(50.12345678, 4.5) == (
+        "https://www.google.com/maps/search/?api=1&query=50.12346,4.50000"
+    )
+
+
+def test_incident_dict_has_maps_url_only_with_position():
+    assert "query=50.00000,4.00000" in _incident(50.0, 4.0, 1.0).as_dict()["maps_url"]
+    inc = api.Incident("x", None, None, None, None, None)
+    assert inc.as_dict()["maps_url"] is None
+
+
+def test_route_url_without_incidents_has_anchor_waypoints():
+    url = api.google_maps_route_url((50.0, 4.0), (50.1, 4.1), _points(), [])
+    assert url.startswith("https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=50.00000,4.00000&destination=50.10000,4.10000")
+    assert url.count("%7C") == 3  # 4 anchors
+
+
+def test_route_url_includes_incidents_in_route_order_and_caps_waypoints():
+    incs = [_incident(50.03, 4.03, 30.0), _incident(50.01, 4.01, 10.0, "critical")]
+    url = api.google_maps_route_url((50.0, 4.0), (50.1, 4.1), _points(), incs)
+    waypoints = url.split("&waypoints=")[1].split("%7C")
+    assert waypoints.index("50.01000,4.01000") < waypoints.index("50.03000,4.03000")
+    many = [_incident(50.0 + i / 100, 4.0, float(i)) for i in range(12)]
+    url = api.google_maps_route_url((50.0, 4.0), (50.2, 4.2), _points(), many)
+    assert len(url.split("&waypoints=")[1].split("%7C")) <= 9
+
+
+def test_route_points_are_collected_from_the_response():
+    section = {
+        "summary": {"duration": 600, "baseDuration": 500, "length": 1000},
+        "polyline": encode_polyline([(50.0, 4.0), (50.001, 4.001), (50.002, 4.002)]),
+    }
+    result = api.parse_route_response({"routes": [{"sections": [section]}]})
+    assert len(result.route_points) == 3
+    assert result.route_points[0][2] == 0.0 and result.route_points[-1][2] > 0

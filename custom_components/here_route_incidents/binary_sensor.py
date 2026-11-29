@@ -12,6 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HereRouteConfigEntry
+from .api import google_maps_route_url
 from .const import CONF_DELAY_THRESHOLD, DEFAULT_DELAY_THRESHOLD_MIN
 from .coordinator import HereRouteCoordinator
 from .entity import HereRouteEntity
@@ -34,7 +35,7 @@ class IncidentOnRouteSensor(HereRouteEntity, BinarySensorEntity):
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
     # The incident lists can be long and change often: keep them out of the recorder.
-    _unrecorded_attributes = frozenset({"incidents", "roadworks"})
+    _unrecorded_attributes = frozenset({"incidents", "roadworks", "route_map_url"})
 
     def __init__(self, coordinator: HereRouteCoordinator) -> None:
         super().__init__(coordinator, "incident_on_route")
@@ -51,6 +52,14 @@ class IncidentOnRouteSensor(HereRouteEntity, BinarySensorEntity):
             "incidents": [incident.as_dict() for incident in data.incidents],
             "roadworks_count": len(data.roadworks),
             "roadworks": [incident.as_dict() for incident in data.roadworks],
+            # Google Maps directions with the incidents as stops. Contains the
+            # route's start and end coordinates, so it is not recorded.
+            "route_map_url": google_maps_route_url(
+                self.coordinator.origin,
+                self.coordinator.destination,
+                data.route.route_points,
+                data.incidents,
+            ),
         }
 
 

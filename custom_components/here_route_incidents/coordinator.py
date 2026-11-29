@@ -120,6 +120,14 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             entry.data[CONF_DESTINATION_LONGITUDE],
         )
 
+    @property
+    def origin(self) -> tuple[float, float]:
+        return self._origin
+
+    @property
+    def destination(self) -> tuple[float, float]:
+        return self._destination
+
     @staticmethod
     def _this_month() -> str:
         return dt_util.now().strftime("%Y-%m")

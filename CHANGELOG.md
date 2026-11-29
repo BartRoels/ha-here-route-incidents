@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.4.0] - 2026-11-29
+
+### Added
+- Google Maps link per incident (`maps_url` in the `incidents` and `roadworks` attributes)
+- `route_map_url` attribute on the *Incident on route* sensor: Google Maps directions for the route with the incidents as stops. It is not recorded, because it contains the route's start and end coordinates
+
 ## [0.3.1] - 2026-11-29
 
 ### Changed
