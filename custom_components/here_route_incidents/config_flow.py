@@ -31,6 +31,7 @@ from homeassistant.helpers.selector import (
 
 from .api import HereApiError, HereAuthError, HereRouteClient
 from .const import (
+    CONF_ALTERNATIVES,
     CONF_AUTO_REFRESH,
     CONF_DELAY_THRESHOLD,
     CONF_DESTINATION_LATITUDE,
@@ -39,6 +40,7 @@ from .const import (
     CONF_EVENING_FROM,
     CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_PREFERRED_ROUTE,
     CONF_MORNING_ENABLED,
     CONF_MORNING_FROM,
     CONF_MORNING_UNTIL,
@@ -46,12 +48,14 @@ from .const import (
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
+    DEFAULT_ALTERNATIVES,
     DEFAULT_AUTO_REFRESH,
     DEFAULT_DELAY_THRESHOLD_MIN,
     DEFAULT_EVENING_ENABLED,
     DEFAULT_EVENING_FROM,
     DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_PREFERRED_ROUTE,
     DEFAULT_MORNING_ENABLED,
     DEFAULT_MORNING_FROM,
     DEFAULT_MORNING_UNTIL,
@@ -274,6 +278,22 @@ class HereRouteIncidentsOptionsFlow(OptionsFlow):
                     CONF_WEEKDAYS_ONLY,
                     default=options.get(CONF_WEEKDAYS_ONLY, DEFAULT_WEEKDAYS_ONLY),
                 ): BooleanSelector(),
+                vol.Required(
+                    CONF_ALTERNATIVES,
+                    default=options.get(CONF_ALTERNATIVES, DEFAULT_ALTERNATIVES),
+                ): NumberSelector(
+                    NumberSelectorConfig(
+                        min=0, max=2, step=1, mode=NumberSelectorMode.BOX
+                    )
+                ),
+                vol.Optional(
+                    CONF_PREFERRED_ROUTE,
+                    description={
+                        "suggested_value": options.get(
+                            CONF_PREFERRED_ROUTE, DEFAULT_PREFERRED_ROUTE
+                        )
+                    },
+                ): str,
                 vol.Required(
                     CONF_INCLUDE_ROADWORKS,
                     default=options.get(

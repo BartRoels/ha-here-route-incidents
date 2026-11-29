@@ -53,7 +53,9 @@
           "morning_until": "Block 1 until",
           "evening_enabled": "Block 2 enabled",
           "evening_from": "Block 2 from",
-          "evening_until": "Block 2 until"
+          "evening_until": "Block 2 until",
+          "alternative_routes": "Alternative routes",
+          "preferred_route": "Preferred route"
         },
         "data_description": {
           "auto_refresh": "Off = no timer: HERE is only queried at start-up and when you press the refresh button (cheapest).",
@@ -66,7 +68,9 @@
           "evening_from": "Start of block 2.",
           "evening_until": "If an end is earlier than its start the block runs past midnight.",
           "morning_enabled": "Off = no requests in block 1.",
-          "evening_enabled": "Off = no requests in block 2."
+          "evening_enabled": "Off = no requests in block 2.",
+          "alternative_routes": "0 = off. Also asks HERE for this many other routes and shows the best route by name (for example \"via E40, E19\"). Check first whether this costs extra requests.",
+          "preferred_route": "The roads of your usual route, for example \"E40\". \"Reroute advised\" turns on when the best route does not contain them."
         }
       }
     }
@@ -78,6 +82,9 @@
       },
       "disruption": {
         "name": "Disruption"
+      },
+      "reroute_advised": {
+        "name": "Reroute advised"
       }
     },
     "sensor": {
@@ -114,6 +121,9 @@
       },
       "route_map": {
         "name": "Google Maps route"
+      },
+      "best_route": {
+        "name": "Best route"
       }
     },
     "button": {
@@ -144,6 +154,9 @@
       },
       "delay_threshold": {
         "name": "Disruption threshold"
+      },
+      "alternative_routes": {
+        "name": "Alternative routes"
       }
     },
     "time": {
@@ -158,6 +171,11 @@
       },
       "evening_until": {
         "name": "Block 2 until"
+      }
+    },
+    "text": {
+      "preferred_route": {
+        "name": "Preferred route"
       }
     }
   }

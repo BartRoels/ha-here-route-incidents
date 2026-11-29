@@ -53,7 +53,9 @@
           "morning_until": "Blok 1 tot",
           "evening_enabled": "Blok 2 actief",
           "evening_from": "Blok 2 vanaf",
-          "evening_until": "Blok 2 tot"
+          "evening_until": "Blok 2 tot",
+          "alternative_routes": "Alternatieve routes",
+          "preferred_route": "Voorkeursroute"
         },
         "data_description": {
           "auto_refresh": "Uit = geen timer: HERE wordt enkel bij het opstarten en via de verversknop bevraagd (zuinigst).",
@@ -66,7 +68,9 @@
           "evening_from": "Het begin van blok 2.",
           "evening_until": "Is een einde vroeger dan het begin, dan loopt het blok door na middernacht.",
           "morning_enabled": "Uit = in blok 1 geen aanvragen.",
-          "evening_enabled": "Uit = in blok 2 geen aanvragen."
+          "evening_enabled": "Uit = in blok 2 geen aanvragen.",
+          "alternative_routes": "0 = uit. Vraagt HERE ook om dit aantal andere routes en toont de beste route met naam (bijvoorbeeld \"via E40, E19\"). Controleer eerst of dit extra aanvragen kost.",
+          "preferred_route": "De wegen van je gewone route, bijvoorbeeld \"E40\". \"Omleiding aangeraden\" gaat aan als de beste route die niet bevat."
         }
       }
     }
@@ -78,6 +82,9 @@
       },
       "disruption": {
         "name": "Verstoring"
+      },
+      "reroute_advised": {
+        "name": "Omleiding aangeraden"
       }
     },
     "sensor": {
@@ -114,6 +121,9 @@
       },
       "route_map": {
         "name": "Google Maps-route"
+      },
+      "best_route": {
+        "name": "Beste route"
       }
     },
     "button": {
@@ -144,6 +154,9 @@
       },
       "delay_threshold": {
         "name": "Drempel voor verstoring"
+      },
+      "alternative_routes": {
+        "name": "Alternatieve routes"
       }
     },
     "time": {
@@ -158,6 +171,11 @@
       },
       "evening_until": {
         "name": "Blok 2 tot"
+      }
+    },
+    "text": {
+      "preferred_route": {
+        "name": "Voorkeursroute"
       }
     }
   }

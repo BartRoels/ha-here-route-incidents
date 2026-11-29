@@ -25,11 +25,13 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
 | `sensor.<name>_here_requests_this_month` | Sensor (diagnostic) | HERE requests this route has made in the current calendar month. Survives restarts, resets on the 1st |
 | `sensor.<name>_google_maps_route` | Sensor (disabled by default) | The Google Maps directions link as the sensor state, see [Google Maps links](#where-are-the-incidents-google-maps-links) |
+| `sensor.<name>_best_route` | Sensor | Roads of HERE's best route right now, for example `via E40, E19`. Needs *Alternative routes* above 0. Attributes list the alternatives with extra minutes, length and incidents |
+| `binary_sensor.<name>_reroute_advised` | Binary sensor | On when the best route does not contain the roads of your *Preferred route*. Unknown until both options are set |
 | `button.<name>_refresh` | Button | Queries HERE once, right now (see [Keeping the cost low](#keeping-the-cost-low)) |
 
 ### Settings as entities
 
-All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Block 1 enabled*, *Block 2 enabled*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Block 1 from/until* and *Block 2 from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Block 1 enabled*, *Block 2 enabled*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval*, *Disruption threshold* and *Alternative routes* (numbers), *Preferred route* (text), *Block 1 from/until* and *Block 2 from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
 
 ## Installation
 
@@ -77,6 +79,8 @@ Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ �
 | Block 2 enabled | on | Off = no requests in block 2 |
 | Block 2 from / until | 15:00–19:00 | Same for block 2 (by default the afternoon commute). Outside block 1 and block 2 no requests are made and the last values are kept |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
+| Alternative routes | 0 (off) | Also asks HERE for up to 2 other routes, so the best route can be named and compared. May count as extra HERE transactions, check your HERE usage dashboard |
+| Preferred route | empty | Roads of your usual route, for example `E40`. *Reroute advised* turns on when the best route does not contain them |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
 ## Keeping the cost low
@@ -139,6 +143,36 @@ HERE gives a position for each incident, not a street name. The integration turn
 - **As an entity state:** the sensor `sensor.<name>_google_maps_route` has the link as its state, so you can show it on a dashboard or read it with `states(...)`. It is **disabled by default**: the link contains your route's start and end coordinates and a state is stored in the Home Assistant history. Enable it under **Settings → Devices & services → HERE Route Incidents → entities** (or the entity's settings), and consider excluding it from the recorder. Home Assistant states hold at most 255 characters, so this version of the link is compact and drops waypoints until it fits (route points first, then the least severe incidents). The `route_map_url` attribute keeps all nine waypoints.
 
 Good to know: Google shows the incidents as numbered stops and snaps each one to the nearest road, so on a motorway a stop can land on a parallel road or ramp and the suggested route can differ slightly from HERE's. The link is a way to see where things are, not a replacement for navigation. `route_map_url` contains your route's start and end coordinates, so the attribute is not stored in the Home Assistant history. Think about that before you send it to others (see [Privacy and security](#privacy-and-security)).
+
+## Best route and alternatives
+
+Set *Alternative routes* to 1 or 2 and HERE also returns other routes. `sensor.<name>_best_route` then shows the roads of the fastest one, and its `alternatives` attribute lists the others with their extra minutes. Fill in *Preferred route* (for example `E40`) to get `binary_sensor.<name>_reroute_advised`. Use `scripts/test_alternatives.py` first to see what HERE returns for your trip.
+
+A card like the Waze one (route name, roads in blue, travel time on the right) with a Tile card plus a template, or with the Mushroom template card:
+
+```yaml
+type: custom:mushroom-template-card
+primary: Home to work
+secondary: "{{ states('sensor.home_to_work_best_route') }}"
+icon: mdi:office-building
+badge_icon: >-
+  {{ 'mdi:alert' if is_state('binary_sensor.home_to_work_reroute_advised', 'on') else '' }}
+entity: sensor.home_to_work_travel_time
+layout: horizontal
+tap_action:
+  action: more-info
+```
+
+Without custom cards, a plain tile card works too:
+
+```yaml
+type: tile
+entity: sensor.home_to_work_best_route
+name: Home to work
+vertical: false
+```
+
+Replace `home_to_work` with your route name. Alternatives may use extra HERE transactions, so the option is off by default.
 
 ## Example: notify when your commute is disrupted
 

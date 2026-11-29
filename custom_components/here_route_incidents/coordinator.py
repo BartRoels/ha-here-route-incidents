@@ -25,6 +25,7 @@ from .api import (
     worst_criticality,
 )
 from .const import (
+    CONF_ALTERNATIVES,
     CONF_AUTO_REFRESH,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
@@ -39,6 +40,7 @@ from .const import (
     CONF_ORIGIN_LONGITUDE,
     CONF_SCAN_INTERVAL_MIN,
     CONF_WEEKDAYS_ONLY,
+    DEFAULT_ALTERNATIVES,
     DEFAULT_AUTO_REFRESH,
     DEFAULT_EVENING_ENABLED,
     DEFAULT_EVENING_FROM,
@@ -227,7 +229,11 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             return self.data
         self._count_request()
         try:
-            route = await self._client.async_get_route(self._origin, self._destination)
+            route = await self._client.async_get_route(
+                self._origin,
+                self._destination,
+                int(self.config_entry.options.get(CONF_ALTERNATIVES, DEFAULT_ALTERNATIVES)),
+            )
         except HereAuthError as err:
             raise ConfigEntryAuthFailed("HERE API key rejected") from err
         except HereApiError as err:

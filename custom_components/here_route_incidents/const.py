@@ -24,10 +24,14 @@ CONF_EVENING_UNTIL = "evening_until"
 CONF_WEEKDAYS_ONLY = "weekdays_only"
 CONF_INCLUDE_ROADWORKS = "include_roadworks"
 CONF_AUTO_REFRESH = "auto_refresh"
+CONF_ALTERNATIVES = "alternative_routes"
+CONF_PREFERRED_ROUTE = "preferred_route"
 
 DEFAULT_INCLUDE_ROADWORKS = False
 DEFAULT_SCAN_INTERVAL_MIN = 15
 DEFAULT_AUTO_REFRESH = True
+DEFAULT_ALTERNATIVES = 0
+DEFAULT_PREFERRED_ROUTE = ""
 # Minimum seconds between two manual refreshes (protects the request budget)
 MANUAL_REFRESH_COOLDOWN_S = 30
 DEFAULT_DELAY_THRESHOLD_MIN = 8

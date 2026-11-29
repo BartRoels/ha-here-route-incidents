@@ -31,8 +31,8 @@ def _route(points, duration, base, labels):
 
 
 def test_label_from_route_labels():
-    assert script.label_of(_route(_line(), 1, 1, ["Ring", "E40"])) == "via Ring, E40"
-    assert script.label_of({}) == "(no label)"
+    assert api.route_label(_route(_line(), 1, 1, ["Ring", "E40"])) == "via Ring, E40"
+    assert api.route_label({}) is None
 
 
 def test_same_road_alternative_and_different_road_alternative():

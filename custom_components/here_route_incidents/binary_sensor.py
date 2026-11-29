@@ -12,8 +12,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import HereRouteConfigEntry
-from .api import google_maps_route_url
-from .const import CONF_DELAY_THRESHOLD, DEFAULT_DELAY_THRESHOLD_MIN
+from .api import google_maps_route_url, route_matches
+from .const import (
+    CONF_DELAY_THRESHOLD,
+    CONF_PREFERRED_ROUTE,
+    DEFAULT_DELAY_THRESHOLD_MIN,
+    DEFAULT_PREFERRED_ROUTE,
+)
 from .coordinator import HereRouteCoordinator
 from .entity import HereRouteEntity
 
@@ -26,7 +31,11 @@ async def async_setup_entry(
     """Set up the binary sensors."""
     coordinator = entry.runtime_data
     async_add_entities(
-        [IncidentOnRouteSensor(coordinator), DisruptionSensor(coordinator)]
+        [
+            IncidentOnRouteSensor(coordinator),
+            DisruptionSensor(coordinator),
+            RerouteAdvisedSensor(coordinator),
+        ]
     )
 
 
@@ -91,4 +100,38 @@ class DisruptionSensor(HereRouteEntity, BinarySensorEntity):
             "delay_minutes": data.route.delay_min,
             "threshold_minutes": self._threshold,
             "worst_severity": data.severity,
+        }
+
+
+class RerouteAdvisedSensor(HereRouteEntity, BinarySensorEntity):
+    """On when HERE's best route is not (or no longer) your usual route.
+
+    Needs *Alternative routes* above 0 and a *Preferred route* (the roads of
+    your usual route, for example "E40"). Unknown until both are set.
+    """
+
+    def __init__(self, coordinator: HereRouteCoordinator) -> None:
+        super().__init__(coordinator, "reroute_advised")
+
+    @property
+    def _preferred(self) -> str:
+        return str(
+            self.coordinator.config_entry.options.get(
+                CONF_PREFERRED_ROUTE, DEFAULT_PREFERRED_ROUTE
+            )
+            or ""
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        matches = route_matches(self.coordinator.data.route.label, self._preferred)
+        return None if matches is None else not matches
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        route = self.coordinator.data.route
+        return {
+            "best_route": route.label,
+            "preferred_route": self._preferred or None,
+            "best_route_travel_time_min": route.duration_min,
         }

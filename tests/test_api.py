@@ -375,3 +375,62 @@ def test_route_url_fits_state_limit_and_keeps_severe_incidents():
 def test_route_url_without_limit_is_unchanged_format():
     url = api.google_maps_route_url((50.0, 4.0), (50.1, 4.1), _points(), [])
     assert "travelmode=driving" in url and "%7C" in url
+
+
+def _alt_route(label_values, duration, base=None):
+    pts = [(51.0, 3.7), (51.01, 3.71)]
+    return {
+        "routeLabels": [{"name": {"value": v}} for v in label_values],
+        "sections": [
+            {
+                "summary": {
+                    "duration": duration,
+                    "baseDuration": base or duration,
+                    "length": 5000,
+                },
+                "polyline": encode_polyline(pts),
+                "spans": [],
+            }
+        ],
+    }
+
+
+def test_route_label_and_matching():
+    assert api.route_label(_alt_route(["E40", "E19"], 600)) == "via E40, E19"
+    assert api.route_label({}) is None
+    assert api.route_matches("via E40, E19", "E40") is True
+    assert api.route_matches("via E17, E19", "E40") is False
+    assert api.route_matches("via E40, E19", "e19, E40") is True
+    assert api.route_matches(None, "E40") is None
+    assert api.route_matches("via E40", "") is None
+
+
+def test_parse_routes_response_best_and_alternatives():
+    data = {
+        "routes": [
+            _alt_route(["E40", "E19"], 3500),
+            _alt_route(["E17", "E19"], 3800),
+            {"sections": []},  # unusable alternative is skipped
+        ]
+    }
+    result = api.parse_routes_response(data)
+    assert result.label == "via E40, E19"
+    assert len(result.alternatives) == 1
+    alt = result.alternatives[0]
+    assert alt.label == "via E17, E19"
+    assert round(alt.duration_min - result.duration_min, 1) == 5.0
+
+
+def test_client_requests_alternatives_only_when_asked():
+    seen = {}
+
+    class Session(_FakeSession):
+        def get(self, url, params=None, timeout=None):
+            seen.update(params)
+            return self._response
+
+    resp = _FakeResponse(json_data={"routes": [_alt_route(["E40"], 600)]})
+    _run(_client(Session(resp)).async_get_route((51.0, 3.7), (51.1, 3.8)))
+    assert "alternatives" not in seen and "routeLabels" not in seen["return"]
+    _run(_client(Session(resp)).async_get_route((51.0, 3.7), (51.1, 3.8), 2))
+    assert seen["alternatives"] == "2" and "routeLabels" in seen["return"]

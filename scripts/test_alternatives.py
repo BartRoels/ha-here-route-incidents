@@ -60,26 +60,6 @@ def parse_point(text: str) -> tuple[float, float]:
     return lat, lon
 
 
-def label_of(route: dict[str, Any]) -> str:
-    """Readable label from HERE's routeLabels (names and route numbers)."""
-    found: list[str] = []
-
-    def walk(node: Any) -> None:
-        if isinstance(node, dict):
-            if isinstance(node.get("value"), str):
-                found.append(node["value"])
-            for value in node.values():
-                if isinstance(value, (dict, list)):
-                    walk(value)
-        elif isinstance(node, list):
-            for item in node:
-                walk(item)
-
-    walk(route.get("routeLabels") or [])
-    unique = list(dict.fromkeys(found))
-    return "via " + ", ".join(unique) if unique else "(no label)"
-
-
 def shared_percent(api, points: list, other: list) -> float:
     """Share of `points` that lies on the same road as the `other` route."""
     if not points or not other:
@@ -107,7 +87,7 @@ def summarize(api, data: dict[str, Any]) -> list[dict[str, Any]]:
         rows.append(
             {
                 "index": index,
-                "label": label_of(route),
+                "label": api.route_label(route) or "(no label)",
                 "duration_min": result.duration_min,
                 "delay_min": result.delay_min,
                 "length_km": result.length_km,

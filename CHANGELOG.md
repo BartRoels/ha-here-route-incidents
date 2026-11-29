@@ -3,9 +3,12 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
-## Unreleased
+## [0.6.0] - 2026-11-29
 
 ### Added
+- Best route and alternatives (off by default): option *Alternative routes* (0-2), `sensor.best_route` with the roads of the fastest route and the alternatives with extra minutes, option *Preferred route* and `binary_sensor.reroute_advised`
+- Number entity *Alternative routes* and text entity *Preferred route*
+- README: Waze-style card example
 - `scripts/test_alternatives.py`: check what alternative routes HERE returns for your trip, with labels, travel times, incidents and how much each alternative follows the same roads as the best route
 
 ## [0.5.0] - 2026-11-29

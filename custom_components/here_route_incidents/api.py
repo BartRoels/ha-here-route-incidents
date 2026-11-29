@@ -246,6 +246,21 @@ class Incident:
 
 
 @dataclass
+class RouteAlternative:
+    """An alternative route next to the best one."""
+
+    label: str | None
+    duration_min: float
+    base_duration_min: float
+    length_km: float
+    incidents: list[Incident] = field(default_factory=list)
+
+    @property
+    def delay_min(self) -> float:
+        return round(max(0.0, self.duration_min - self.base_duration_min), 1)
+
+
+@dataclass
 class RouteResult:
     """Summary of one route request."""
 
@@ -257,6 +272,8 @@ class RouteResult:
     route_points: list[tuple[float, float, float]] = field(
         default_factory=list, repr=False
     )
+    label: str | None = None  # e.g. "via E40, E19" (only with alternatives)
+    alternatives: list[RouteAlternative] = field(default_factory=list)
 
     @property
     def delay_min(self) -> float:
@@ -298,11 +315,76 @@ def worst_criticality(incidents: list[Incident]) -> str:
 
 
 def parse_route_response(data: dict[str, Any]) -> RouteResult:
-    """Turn a Routing v8 JSON response into a RouteResult."""
+    """Turn a Routing v8 JSON response into a RouteResult (the first route)."""
     routes = data.get("routes") or []
     if not routes:
         raise HereApiError("HERE returned no route")
-    sections = routes[0].get("sections") or []
+    return _parse_route(routes[0])
+
+
+def parse_routes_response(data: dict[str, Any]) -> RouteResult:
+    """The best route (first) with its label and the alternative routes."""
+    routes = data.get("routes") or []
+    if not routes:
+        raise HereApiError("HERE returned no route")
+    best = _parse_route(routes[0])
+    best.label = route_label(routes[0])
+    for raw in routes[1:]:
+        try:
+            parsed = _parse_route(raw)
+        except HereApiError:
+            continue  # an unusable alternative is skipped, the best route stays
+        best.alternatives.append(
+            RouteAlternative(
+                label=route_label(raw),
+                duration_min=parsed.duration_min,
+                base_duration_min=parsed.base_duration_min,
+                length_km=parsed.length_km,
+                incidents=parsed.incidents,
+            )
+        )
+    return best
+
+
+def route_label(route: dict[str, Any]) -> str | None:
+    """Readable label from HERE's routeLabels, e.g. "via E40, E19"."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            if isinstance(node.get("value"), str):
+                found.append(node["value"].strip())
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(route.get("routeLabels") or [])
+    unique = [v for v in dict.fromkeys(found) if v]
+    return "via " + ", ".join(unique) if unique else None
+
+
+def _label_tokens(text: str | None) -> set[str]:
+    cleaned = re.sub(r"(?i)\bvia\b", " ", text or "")
+    return {t.strip().lower() for t in re.split(r"[,;/|]+", cleaned) if t.strip()}
+
+
+def route_matches(label: str | None, wanted: str | None) -> bool | None:
+    """Does a route label contain all the roads of the wanted route?
+
+    None when either side is empty (cannot tell). "E40" matches "via E40, E19".
+    """
+    have, want = _label_tokens(label), _label_tokens(wanted)
+    if not have or not want:
+        return None
+    return want <= have
+
+
+def _parse_route(route: dict[str, Any]) -> RouteResult:
+    """Turn one route of a Routing v8 response into a RouteResult."""
+    sections = route.get("sections") or []
     if not sections:
         raise HereApiError("HERE returned a route without sections")
 
@@ -420,9 +502,16 @@ class HereRouteClient:
         self._api_key = api_key
 
     async def async_get_route(
-        self, origin: tuple[float, float], destination: tuple[float, float]
+        self,
+        origin: tuple[float, float],
+        destination: tuple[float, float],
+        alternatives: int = 0,
     ) -> RouteResult:
-        """Request a car route with live traffic and its incidents."""
+        """Request a car route with live traffic and its incidents.
+
+        With alternatives > 0 HERE also returns that many other routes, and
+        the routes are labelled ("via E40, E19").
+        """
         params = {
             "origin": f"{origin[0]},{origin[1]}",
             "destination": f"{destination[0]},{destination[1]}",
@@ -431,6 +520,10 @@ class HereRouteClient:
             "spans": "incidents",
             "apiKey": self._api_key,
         }
+        alternatives = max(0, min(int(alternatives), 6))
+        if alternatives:
+            params["alternatives"] = str(alternatives)
+            params["return"] += ",routeLabels"
         try:
             async with self._session.get(
                 ROUTING_URL,
@@ -453,6 +546,6 @@ class HereRouteClient:
             raise HereApiError("HERE returned invalid JSON") from err
 
         try:
-            return parse_route_response(data)
+            return parse_routes_response(data) if alternatives else parse_route_response(data)
         except (KeyError, TypeError, ValueError, AttributeError) as err:
             raise HereApiError("HERE returned an unexpected response format") from err

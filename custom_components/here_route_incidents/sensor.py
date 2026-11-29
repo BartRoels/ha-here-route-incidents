@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from typing import Any
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -103,6 +104,46 @@ class RequestsThisMonthSensor(HereRouteEntity, SensorEntity):
         return self.coordinator.requests_this_month
 
 
+class BestRouteSensor(HereRouteEntity, SensorEntity):
+    """The roads of HERE's best route right now, with the alternatives.
+
+    Needs the option *Alternative routes* to be above 0: HERE only labels routes
+    when it compares them with alternatives.
+    """
+
+    def __init__(self, coordinator: HereRouteCoordinator) -> None:
+        super().__init__(coordinator, "best_route")
+
+    @property
+    def native_value(self) -> str | None:
+        return self.coordinator.data.route.label
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        data = self.coordinator.data
+        best = data.route
+        alternatives = []
+        for alt in best.alternatives:
+            reported = [
+                i for i in alt.incidents if data.include_roadworks or not i.is_roadwork
+            ]
+            alternatives.append(
+                {
+                    "route": alt.label,
+                    "travel_time_min": alt.duration_min,
+                    "extra_min": round(alt.duration_min - best.duration_min, 1),
+                    "delay_min": alt.delay_min,
+                    "length_km": alt.length_km,
+                    "incidents": len(reported),
+                }
+            )
+        return {
+            "travel_time_min": best.duration_min,
+            "alternative_count": len(alternatives),
+            "alternatives": alternatives,
+        }
+
+
 class RouteMapSensor(HereRouteEntity, SensorEntity):
     """The Google Maps directions link for the route as the sensor state.
 
@@ -145,6 +186,7 @@ async def async_setup_entry(
         [
             *(HereRouteSensor(coordinator, desc) for desc in SENSORS),
             RequestsThisMonthSensor(coordinator),
+            BestRouteSensor(coordinator),
             RouteMapSensor(coordinator),
         ]
     )
