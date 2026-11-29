@@ -55,7 +55,8 @@
           "evening_from": "Blok 2 vanaf",
           "evening_until": "Blok 2 tot",
           "alternative_routes": "Alternatieve routes",
-          "preferred_route": "Voorkeursroute"
+          "preferred_route": "Voorkeursroute",
+          "place_names": "Plaatsnamen bij incidenten"
         },
         "data_description": {
           "auto_refresh": "Uit = geen timer: HERE wordt enkel bij het opstarten en via de verversknop bevraagd (zuinigst).",
@@ -70,7 +71,8 @@
           "morning_enabled": "Uit = in blok 1 geen aanvragen.",
           "evening_enabled": "Uit = in blok 2 geen aanvragen.",
           "alternative_routes": "0 = uit. Vraagt HERE ook om dit aantal andere routes (standaard 1) en toont de beste route met naam, bijvoorbeeld \"via E40, E19\". Kan extra aanvragen kosten.",
-          "preferred_route": "De wegen van je gewone route, bijvoorbeeld \"E40\". \"Omleiding aangeraden\" gaat aan als de beste route die niet bevat."
+          "preferred_route": "De wegen van je gewone route, bijvoorbeeld \"E40\". \"Omleiding aangeraden\" gaat aan als de beste route die niet bevat.",
+          "place_names": "Zoekt per incident de gemeente op via HERE Reverse Geocoding (één aanvraag per incident, daarna onthouden). Alleen de coördinaten van het incident worden verstuurd."
         }
       }
     }
@@ -146,6 +148,9 @@
       },
       "evening_enabled": {
         "name": "Blok 2 actief"
+      },
+      "place_names": {
+        "name": "Plaatsnamen bij incidenten"
       }
     },
     "number": {

@@ -31,7 +31,7 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 
 ### Settings as entities
 
-All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Block 1 enabled*, *Block 2 enabled*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval*, *Disruption threshold* and *Alternative routes* (numbers), *Preferred route* (text), *Block 1 from/until* and *Block 2 from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+All options (see [Options](#options)) are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Block 1 enabled*, *Block 2 enabled*, *Weekdays only* and *Count roadworks as incidents* and *Place names for incidents* (switches), *Refresh interval*, *Disruption threshold* and *Alternative routes* (numbers), *Preferred route* (text), *Block 1 from/until* and *Block 2 from/until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
 
 ## Installation
 
@@ -81,6 +81,7 @@ Open **Settings → Devices & Services → HERE Route Incidents**, then **⋮ �
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Alternative routes | 1 | Also asks HERE for this many other routes (0 = off, max 2), so the best route can be named and compared. May count as extra HERE transactions, check your HERE usage dashboard |
 | Preferred route | empty | Roads of your usual route, for example `E40`. *Reroute advised* turns on when the best route does not contain them |
+| Place names for incidents | on | Adds the road (from the route response, free) and the town (HERE Reverse Geocoding, one request per incident, remembered) to every incident as `location`, `road` and `place`. Only the incident coordinates are sent, never your start or end |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
 ## Keeping the cost low
@@ -205,7 +206,7 @@ One request per refresh (per route) to `https://router.hereapi.com/v8/routes` wi
 
 ## Privacy and security
 
-- **What is sent to HERE:** your API key and the origin and destination coordinates of each route, on every refresh, over HTTPS to `router.hereapi.com`. Nothing else leaves your Home Assistant.
+- **What is sent to HERE:** your API key and the origin and destination coordinates of each route, on every refresh, over HTTPS to `router.hereapi.com`. With *Place names for incidents* on, the coordinates of each incident (a point on the road, not your start or end) also go to `revgeocode.search.hereapi.com`, once per incident. Nothing else leaves your Home Assistant.
 - **Your home address:** the integration never asks for or stores an address, only coordinates, and only in your own Home Assistant configuration. The setup form prefills the origin with your Home Assistant home location, locally. The repository, its history and the examples contain no personal coordinates (examples use HERE's own Berlin sample).
 - **Do not use your exact front door.** Incident detection works the same from the nearest junction or the end of your street. Use a point a few hundred metres away and HERE never receives your exact home location.
 - **What is stored:** the API key and coordinates are stored in your Home Assistant configuration, like any other integration. The API key field is masked in the UI. The route's unique id is a hash, so coordinates are not in it. Home Assistant backups contain them.

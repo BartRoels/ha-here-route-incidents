@@ -434,3 +434,41 @@ def test_client_requests_alternatives_only_when_asked():
     assert "alternatives" not in seen and "routeLabels" not in seen["return"]
     _run(_client(Session(resp)).async_get_route((51.0, 3.7), (51.1, 3.8), 2))
     assert seen["alternatives"] == "2" and "routeLabels" in seen["return"]
+
+
+def test_span_road_and_location():
+    span = {"names": [{"value": " E40 ", "language": "nl"}]}
+    assert api._span_road(span) == "E40"
+    assert api._span_road({}) is None
+    inc = api.Incident("1", "accident", "major", None, None, None, road="E40", place="Aalst")
+    assert inc.location == "E40, Aalst"
+    assert inc.as_dict()["place"] == "Aalst"
+    assert api.Incident("2", None, None, None, None, None).location is None
+
+
+def test_parse_place_prefers_city():
+    assert api.parse_place({"items": [{"address": {"city": "Aalst", "district": "X"}}]}) == "Aalst"
+    assert api.parse_place({"items": [{"address": {"district": "Erembodegem"}}]}) == "Erembodegem"
+    assert api.parse_place({"items": []}) is None
+
+
+def test_incident_road_comes_from_span_names():
+    data = _response()
+    for sec in data["routes"][0]["sections"]:
+        for span in sec["spans"]:
+            span["names"] = [{"value": "E40"}]
+    result = api.parse_route_response(data)
+    assert all(i.road == "E40" for i in result.incidents if i.distance_km is not None)
+
+
+def test_get_place_never_raises():
+    import aiohttp
+
+    class Session(_FakeSession):
+        pass
+
+    ok = _FakeResponse(json_data={"items": [{"address": {"city": "Gent"}}]})
+    assert _run(_client(Session(ok)).async_get_place(51.0, 3.7)) == "Gent"
+    assert _run(_client(Session(_FakeResponse(status=500))).async_get_place(51.0, 3.7)) is None
+    err = Session(error=aiohttp.ClientError("boom SECRET-KEY-123"))
+    assert _run(_client(err).async_get_place(51.0, 3.7)) is None

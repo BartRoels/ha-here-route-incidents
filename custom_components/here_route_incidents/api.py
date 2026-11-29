@@ -19,6 +19,7 @@ from typing import Any
 import aiohttp
 
 ROUTING_URL = "https://router.hereapi.com/v8/routes"
+REVGEOCODE_URL = "https://revgeocode.search.hereapi.com/v1/revgeocode"
 REQUEST_TIMEOUT = 20
 
 # Order used to pick the "worst" incident. Unknown values count as "low".
@@ -220,6 +221,14 @@ class Incident:
     latitude: float | None = None
     longitude: float | None = None
     distance_km: float | None = None  # distance along the route from the start
+    road: str | None = None  # road name at the incident, e.g. "E40"
+    place: str | None = None  # town or district, e.g. "Aalst"
+
+    @property
+    def location(self) -> str | None:
+        """Short readable place: "E40, Aalst" (whatever is known)."""
+        parts = [p for p in (self.road, self.place) if p]
+        return ", ".join(parts) or None
 
     @property
     def is_roadwork(self) -> bool:
@@ -237,6 +246,9 @@ class Incident:
             "latitude": self.latitude,
             "longitude": self.longitude,
             "distance_km": self.distance_km,
+            "location": self.location,
+            "road": self.road,
+            "place": self.place,
             "maps_url": (
                 google_maps_place_url(self.latitude, self.longitude)
                 if self.latitude is not None and self.longitude is not None
@@ -431,6 +443,7 @@ def _parse_route(route: dict[str, Any]) -> RouteResult:
                 if key in found:
                     continue  # keep the first (nearest) span of an incident
                 incident = _build_incident(key, raw)
+                incident.road = _span_road(span)
                 if 0 <= offset < len(polyline):
                     incident.latitude, incident.longitude = polyline[offset]
                     incident.distance_km = round(
@@ -457,6 +470,28 @@ def _parse_route(route: dict[str, Any]) -> RouteResult:
         incidents=incidents,
         route_points=route_points,
     )
+
+
+def _span_road(span: dict[str, Any]) -> str | None:
+    """First road name of a span (spans=names), e.g. "E40"."""
+    for item in span.get("names") or []:
+        value = item.get("value") if isinstance(item, dict) else None
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
+
+
+def parse_place(data: dict[str, Any]) -> str | None:
+    """Town (or district) from a HERE reverse geocode response."""
+    items = data.get("items") or []
+    if not items:
+        return None
+    address = items[0].get("address") or {}
+    for key in ("city", "district", "county"):
+        value = address.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return None
 
 
 def _build_incident(key: str, raw: dict[str, Any]) -> Incident:
@@ -501,6 +536,31 @@ class HereRouteClient:
         self._session = session
         self._api_key = api_key
 
+    async def async_get_place(
+        self, latitude: float, longitude: float, language: str = "en"
+    ) -> str | None:
+        """Town of a position (HERE Reverse Geocoding). None when unknown.
+
+        Never raises: a missing place name must not break the route update.
+        """
+        params = {
+            "at": f"{latitude},{longitude}",
+            "limit": "1",
+            "lang": language,
+            "apiKey": self._api_key,
+        }
+        try:
+            async with self._session.get(
+                REVGEOCODE_URL,
+                params=params,
+                timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
+            ) as response:
+                if response.status >= 400:
+                    return None
+                return parse_place(await response.json())
+        except (asyncio.TimeoutError, aiohttp.ClientError, ValueError, AttributeError):
+            return None
+
     async def async_get_route(
         self,
         origin: tuple[float, float],
@@ -517,7 +577,7 @@ class HereRouteClient:
             "destination": f"{destination[0]},{destination[1]}",
             "transportMode": "car",
             "return": "polyline,incidents,summary",
-            "spans": "incidents",
+            "spans": "incidents,names",
             "apiKey": self._api_key,
         }
         alternatives = max(0, min(int(alternatives), 6))

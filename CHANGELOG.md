@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.7.0] - 2026-11-29
+
+### Added
+- Incidents now have `location` (for example "E40, Aalst"), `road` (from the route response, no extra request) and `place` (town from HERE Reverse Geocoding, one lookup per incident, cached). Option and switch *Place names for incidents* (on by default). Only incident coordinates are sent
+
 ## [0.6.1] - 2026-11-29
 
 ### Changed

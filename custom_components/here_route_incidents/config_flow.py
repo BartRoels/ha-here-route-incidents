@@ -40,6 +40,7 @@ from .const import (
     CONF_EVENING_FROM,
     CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_PLACE_NAMES,
     CONF_PREFERRED_ROUTE,
     CONF_MORNING_ENABLED,
     CONF_MORNING_FROM,
@@ -55,6 +56,7 @@ from .const import (
     DEFAULT_EVENING_FROM,
     DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_PLACE_NAMES,
     DEFAULT_PREFERRED_ROUTE,
     DEFAULT_MORNING_ENABLED,
     DEFAULT_MORNING_FROM,
@@ -294,6 +296,10 @@ class HereRouteIncidentsOptionsFlow(OptionsFlow):
                         )
                     },
                 ): str,
+                vol.Required(
+                    CONF_PLACE_NAMES,
+                    default=options.get(CONF_PLACE_NAMES, DEFAULT_PLACE_NAMES),
+                ): bool,
                 vol.Required(
                     CONF_INCLUDE_ROADWORKS,
                     default=options.get(

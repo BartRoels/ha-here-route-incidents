@@ -55,7 +55,8 @@
           "evening_from": "Block 2 from",
           "evening_until": "Block 2 until",
           "alternative_routes": "Alternative routes",
-          "preferred_route": "Preferred route"
+          "preferred_route": "Preferred route",
+          "place_names": "Place names for incidents"
         },
         "data_description": {
           "auto_refresh": "Off = no timer: HERE is only queried at start-up and when you press the refresh button (cheapest).",
@@ -70,7 +71,8 @@
           "morning_enabled": "Off = no requests in block 1.",
           "evening_enabled": "Off = no requests in block 2.",
           "alternative_routes": "0 = off. Also asks HERE for this many other routes (default 1) and shows the best route by name, for example \"via E40, E19\". May cost extra requests.",
-          "preferred_route": "The roads of your usual route, for example \"E40\". \"Reroute advised\" turns on when the best route does not contain them."
+          "preferred_route": "The roads of your usual route, for example \"E40\". \"Reroute advised\" turns on when the best route does not contain them.",
+          "place_names": "Looks up the town of each incident with HERE Reverse Geocoding (one request per incident, then remembered). Only the incident coordinates are sent."
         }
       }
     }
@@ -146,6 +148,9 @@
       },
       "evening_enabled": {
         "name": "Block 2 enabled"
+      },
+      "place_names": {
+        "name": "Place names for incidents"
       }
     },
     "number": {

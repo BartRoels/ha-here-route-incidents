@@ -33,6 +33,7 @@ from .const import (
     CONF_EVENING_FROM,
     CONF_EVENING_UNTIL,
     CONF_INCLUDE_ROADWORKS,
+    CONF_PLACE_NAMES,
     CONF_MORNING_ENABLED,
     CONF_MORNING_FROM,
     CONF_MORNING_UNTIL,
@@ -46,6 +47,9 @@ from .const import (
     DEFAULT_EVENING_FROM,
     DEFAULT_EVENING_UNTIL,
     DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_PLACE_NAMES,
+    MAX_PLACE_LOOKUPS_PER_UPDATE,
+    PLACE_CACHE_SIZE,
     DEFAULT_MORNING_ENABLED,
     DEFAULT_MORNING_FROM,
     DEFAULT_MORNING_UNTIL,
@@ -107,6 +111,7 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             update_interval=self._interval_from(entry),
         )
         self._force = False
+        self._places: dict[str, str | None] = {}
         self._usage_store: Store[dict[str, Any]] = Store(
             hass, 1, f"{DOMAIN}.{entry.entry_id}.requests"
         )
@@ -222,6 +227,32 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             self._force = False
         return True
 
+    async def _async_add_place_names(self, route) -> None:
+        """Add the town to incidents. One lookup per incident, then cached."""
+        if not self.config_entry.options.get(CONF_PLACE_NAMES, DEFAULT_PLACE_NAMES):
+            return
+        include_roadworks = bool(
+            self.config_entry.options.get(
+                CONF_INCLUDE_ROADWORKS, DEFAULT_INCLUDE_ROADWORKS
+            )
+        )
+        lookups = 0
+        for incident in route.incidents:
+            if incident.latitude is None or incident.longitude is None:
+                continue
+            if incident.is_roadwork and not include_roadworks:
+                continue
+            if incident.id not in self._places:
+                if lookups >= MAX_PLACE_LOOKUPS_PER_UPDATE:
+                    continue
+                lookups += 1
+                self._places[incident.id] = await self._client.async_get_place(
+                    incident.latitude, incident.longitude, self.hass.config.language
+                )
+                while len(self._places) > PLACE_CACHE_SIZE:
+                    self._places.pop(next(iter(self._places)))
+            incident.place = self._places.get(incident.id)
+
     async def _async_update_data(self) -> HereRouteData:
         # Outside the window keep the last values and spend no API calls.
         # The very first refresh and manual refreshes always query.
@@ -238,6 +269,7 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             raise ConfigEntryAuthFailed("HERE API key rejected") from err
         except HereApiError as err:
             raise UpdateFailed(str(err)) from err
+        await self._async_add_place_names(route)
         return HereRouteData(
             route=route,
             updated=dt_util.utcnow(),
