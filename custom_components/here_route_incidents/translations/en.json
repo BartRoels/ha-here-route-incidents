@@ -41,6 +41,7 @@
         "title": "Polling and disruption settings",
         "description": "Every refresh uses one HERE request. Limit the active window to your commute hours to save requests.",
         "data": {
+          "auto_refresh": "Refresh automatically",
           "scan_interval": "Refresh interval",
           "delay_threshold": "Disruption threshold",
           "active_from": "Active from",
@@ -49,7 +50,8 @@
           "include_roadworks": "Count roadworks as incidents"
         },
         "data_description": {
-          "scan_interval": "Minutes between HERE requests while active.",
+          "auto_refresh": "Off = no timer: HERE is only queried at start-up and when you press the refresh button (cheapest).",
+          "scan_interval": "Minutes between HERE requests while active (automatic refresh only).",
           "delay_threshold": "The Disruption sensor turns on when there is an incident and traffic costs at least this many minutes.",
           "active_from": "Outside the active window no requests are made and the last values are kept.",
           "active_until": "If this is earlier than the start time the window runs past midnight.",
@@ -90,6 +92,11 @@
       },
       "roadworks_count": {
         "name": "Roadworks on route"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Refresh"
       }
     }
   }

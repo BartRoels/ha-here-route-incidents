@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.1.2] - 2026-11-29
+
+### Added
+- Refresh button per route: queries HERE once, also outside the active window
+- Option *Refresh automatically*: turn off for a manual-only setup (no timer)
+
+### Changed
+- Default refresh interval is now 10 minutes (was 5), halving the default request usage
+
 ## [0.1.1] - 2026-11-29
 
 ### Changed

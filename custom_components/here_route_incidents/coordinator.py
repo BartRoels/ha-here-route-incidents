@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -23,6 +24,7 @@ from .api import (
 from .const import (
     CONF_ACTIVE_FROM,
     CONF_ACTIVE_UNTIL,
+    CONF_AUTO_REFRESH,
     CONF_DESTINATION_LATITUDE,
     CONF_DESTINATION_LONGITUDE,
     CONF_INCLUDE_ROADWORKS,
@@ -32,10 +34,12 @@ from .const import (
     CONF_WEEKDAYS_ONLY,
     DEFAULT_ACTIVE_FROM,
     DEFAULT_ACTIVE_UNTIL,
+    DEFAULT_AUTO_REFRESH,
     DEFAULT_INCLUDE_ROADWORKS,
     DEFAULT_SCAN_INTERVAL_MIN,
     DEFAULT_WEEKDAYS_ONLY,
     DOMAIN,
+    MANUAL_REFRESH_COOLDOWN_S,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -72,13 +76,18 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
         self, hass: HomeAssistant, entry: ConfigEntry, client: HereRouteClient
     ) -> None:
         interval = int(entry.options.get(CONF_SCAN_INTERVAL_MIN, DEFAULT_SCAN_INTERVAL_MIN))
+        # With automatic refresh off there is no timer: HERE is only queried
+        # at start-up and when the refresh button is pressed.
+        auto = bool(entry.options.get(CONF_AUTO_REFRESH, DEFAULT_AUTO_REFRESH))
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{entry.entry_id}",
             config_entry=entry,
-            update_interval=timedelta(minutes=max(1, interval)),
+            update_interval=timedelta(minutes=max(1, interval)) if auto else None,
         )
+        self._force = False
+        self._last_manual: float | None = None
         self._client = client
         self._origin = (
             entry.data[CONF_ORIGIN_LATITUDE],
@@ -104,10 +113,31 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             return start <= current <= end
         return current >= start or current <= end  # window spans midnight
 
+    async def async_manual_refresh(self) -> bool:
+        """Query HERE now, ignoring the active window.
+
+        Returns False (and makes no request) when the previous manual refresh
+        was less than MANUAL_REFRESH_COOLDOWN_S seconds ago.
+        """
+        now = time.monotonic()
+        if (
+            self._last_manual is not None
+            and now - self._last_manual < MANUAL_REFRESH_COOLDOWN_S
+        ):
+            _LOGGER.debug("Manual refresh ignored: cooldown active")
+            return False
+        self._last_manual = now
+        self._force = True
+        try:
+            await self.async_refresh()
+        finally:
+            self._force = False
+        return True
+
     async def _async_update_data(self) -> HereRouteData:
         # Outside the window keep the last values and spend no API calls.
-        # The very first refresh always queries so entities start with a value.
-        if self.data is not None and not self._in_active_window():
+        # The very first refresh and manual refreshes always query.
+        if self.data is not None and not self._force and not self._in_active_window():
             return self.data
         try:
             route = await self._client.async_get_route(self._origin, self._destination)

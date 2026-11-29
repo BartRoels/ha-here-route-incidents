@@ -19,9 +19,13 @@ CONF_ACTIVE_FROM = "active_from"
 CONF_ACTIVE_UNTIL = "active_until"
 CONF_WEEKDAYS_ONLY = "weekdays_only"
 CONF_INCLUDE_ROADWORKS = "include_roadworks"
+CONF_AUTO_REFRESH = "auto_refresh"
 
 DEFAULT_INCLUDE_ROADWORKS = False
-DEFAULT_SCAN_INTERVAL_MIN = 5
+DEFAULT_SCAN_INTERVAL_MIN = 10
+DEFAULT_AUTO_REFRESH = True
+# Minimum seconds between two manual refreshes (protects the request budget)
+MANUAL_REFRESH_COOLDOWN_S = 30
 DEFAULT_DELAY_THRESHOLD_MIN = 8
 DEFAULT_ACTIVE_FROM = "06:00:00"
 DEFAULT_ACTIVE_UNTIL = "20:00:00"

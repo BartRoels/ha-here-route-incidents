@@ -34,6 +34,7 @@ from .api import HereApiError, HereAuthError, HereRouteClient
 from .const import (
     CONF_ACTIVE_FROM,
     CONF_ACTIVE_UNTIL,
+    CONF_AUTO_REFRESH,
     CONF_DELAY_THRESHOLD,
     CONF_DESTINATION,
     CONF_DESTINATION_LATITUDE,
@@ -46,6 +47,7 @@ from .const import (
     CONF_WEEKDAYS_ONLY,
     DEFAULT_ACTIVE_FROM,
     DEFAULT_ACTIVE_UNTIL,
+    DEFAULT_AUTO_REFRESH,
     DEFAULT_DELAY_THRESHOLD_MIN,
     DEFAULT_INCLUDE_ROADWORKS,
     DEFAULT_SCAN_INTERVAL_MIN,
@@ -205,6 +207,10 @@ class HereRouteIncidentsOptionsFlow(OptionsFlow):
         options = self.config_entry.options
         schema = vol.Schema(
             {
+                vol.Required(
+                    CONF_AUTO_REFRESH,
+                    default=options.get(CONF_AUTO_REFRESH, DEFAULT_AUTO_REFRESH),
+                ): BooleanSelector(),
                 vol.Required(
                     CONF_SCAN_INTERVAL_MIN,
                     default=options.get(CONF_SCAN_INTERVAL_MIN, DEFAULT_SCAN_INTERVAL_MIN),

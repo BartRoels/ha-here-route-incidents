@@ -46,13 +46,22 @@ Open the integration and choose **Configure**:
 
 | Option | Default | Description |
 |---|---|---|
-| Refresh interval | 5 min | Minutes between HERE requests |
+| Refresh automatically | on | Off = no timer. HERE is only queried at start-up and when you press the **Refresh** button (cheapest) |
+| Refresh interval | 10 min | Minutes between HERE requests (automatic refresh only) |
 | Disruption threshold | 8 min | Delay at which the disruption sensor turns on (when there is also an incident) |
 | Active from / until | 06:00–20:00 | Outside this window no requests are made and the last values are kept. If *until* is earlier than *from*, the window runs past midnight |
 | Weekdays only | on | No requests on Saturday and Sunday (the last values are kept). Turn off to poll every day |
 | Count roadworks as incidents | off | Planned roadworks (some last for months) are only counted in the roadworks sensor. Turn this on to include them in the incident and disruption sensors |
 
-**Request budget:** every refresh is one HERE request per route. With the defaults (every 5 minutes, 06:00–20:00, weekdays only) that is 168 requests per route on a weekday and none at the weekend. Check the limits of your HERE plan. A narrower window (for example 06:00–10:00) uses even fewer.
+**Request budget:** every refresh is one HERE request per route. With the defaults (every 10 minutes, 06:00–20:00, weekdays only) that is 84 requests per route on a weekday, about 1,800 per month, and none at the weekend. Every 5 minutes doubles that. Check the free quota of your HERE plan (it has changed over time and differs per plan).
+
+**Refresh button:** each route has a *Refresh* button that queries HERE once, also outside the active window or with automatic refresh off. Presses within 30 seconds of each other are ignored. Use it in an automation, for example when you leave the house, instead of polling all day:
+
+```yaml
+action: button.press
+target:
+  entity_id: button.work_refresh   # your route's Refresh button
+```
 
 ## Check your route first
 

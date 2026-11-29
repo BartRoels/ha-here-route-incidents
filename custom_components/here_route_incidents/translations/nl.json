@@ -41,6 +41,7 @@
         "title": "Instellingen voor opvraging en verstoring",
         "description": "Elke verversing gebruikt één HERE-aanvraag. Beperk het actieve tijdvenster tot je pendeluren om aanvragen te sparen.",
         "data": {
+          "auto_refresh": "Automatisch verversen",
           "scan_interval": "Verversingsinterval",
           "delay_threshold": "Drempel voor verstoring",
           "active_from": "Actief vanaf",
@@ -49,7 +50,8 @@
           "include_roadworks": "Wegenwerken als incident tellen"
         },
         "data_description": {
-          "scan_interval": "Minuten tussen HERE-aanvragen terwijl actief.",
+          "auto_refresh": "Uit = geen timer: HERE wordt enkel bij het opstarten en via de verversknop bevraagd (zuinigst).",
+          "scan_interval": "Minuten tussen HERE-aanvragen terwijl actief (enkel bij automatisch verversen).",
           "delay_threshold": "De sensor Verstoring gaat aan bij een incident én minstens zoveel minuten vertraging door verkeer.",
           "active_from": "Buiten het actieve tijdvenster worden geen aanvragen gedaan en blijven de laatste waarden staan.",
           "active_until": "Is dit vroeger dan het begin, dan loopt het tijdvenster door na middernacht.",
@@ -90,6 +92,11 @@
       },
       "roadworks_count": {
         "name": "Wegenwerken op route"
+      }
+    },
+    "button": {
+      "refresh": {
+        "name": "Vernieuwen"
       }
     }
   }
