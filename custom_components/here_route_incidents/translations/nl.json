@@ -53,7 +53,7 @@
           "delay_threshold": "De sensor Verstoring gaat aan bij een incident én minstens zoveel minuten vertraging door verkeer.",
           "active_from": "Buiten het actieve tijdvenster worden geen aanvragen gedaan en blijven de laatste waarden staan.",
           "active_until": "Is dit vroeger dan het begin, dan loopt het tijdvenster door na middernacht.",
-          "weekdays_only": "Geen aanvragen op zaterdag en zondag.",
+          "weekdays_only": "Geen aanvragen op zaterdag en zondag. De laatste waarden blijven staan.",
           "include_roadworks": "Standaard uit: geplande wegenwerken (sommige duren maanden) tellen enkel mee in de sensor voor wegenwerken, zodat de sensoren voor incident en verstoring bruikbaar blijven."
         }
       }
