@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [0.1.5] - 2026-11-29
+
+### Fixed
+- 0.1.4 shipped with an empty manifest.json and must not be used. 0.1.5 contains the same changes with a valid manifest
+
 ## [0.1.4] - 2026-11-29
 
 ### Fixed
