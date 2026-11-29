@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
@@ -75,16 +75,12 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
     def __init__(
         self, hass: HomeAssistant, entry: ConfigEntry, client: HereRouteClient
     ) -> None:
-        interval = int(entry.options.get(CONF_SCAN_INTERVAL_MIN, DEFAULT_SCAN_INTERVAL_MIN))
-        # With automatic refresh off there is no timer: HERE is only queried
-        # at start-up and when the refresh button is pressed.
-        auto = bool(entry.options.get(CONF_AUTO_REFRESH, DEFAULT_AUTO_REFRESH))
         super().__init__(
             hass,
             _LOGGER,
             name=f"{DOMAIN}_{entry.entry_id}",
             config_entry=entry,
-            update_interval=timedelta(minutes=max(1, interval)) if auto else None,
+            update_interval=self._interval_from(entry),
         )
         self._force = False
         self._last_manual: float | None = None
@@ -97,6 +93,28 @@ class HereRouteCoordinator(DataUpdateCoordinator[HereRouteData]):
             entry.data[CONF_DESTINATION_LATITUDE],
             entry.data[CONF_DESTINATION_LONGITUDE],
         )
+
+    @staticmethod
+    def _interval_from(entry: ConfigEntry) -> timedelta | None:
+        """Refresh interval from the options; None = no timer (manual only)."""
+        if not entry.options.get(CONF_AUTO_REFRESH, DEFAULT_AUTO_REFRESH):
+            return None
+        minutes = int(entry.options.get(CONF_SCAN_INTERVAL_MIN, DEFAULT_SCAN_INTERVAL_MIN))
+        return timedelta(minutes=max(1, minutes))
+
+    @callback
+    def apply_options(self) -> None:
+        """Apply changed options without a reload and without an API request."""
+        self.update_interval = self._interval_from(self.config_entry)
+        if self.data is not None:
+            include = bool(
+                self.config_entry.options.get(
+                    CONF_INCLUDE_ROADWORKS, DEFAULT_INCLUDE_ROADWORKS
+                )
+            )
+            # Re-publishes the stored data (entities re-evaluate) and
+            # reschedules the timer with the new interval.
+            self.async_set_updated_data(replace(self.data, include_roadworks=include))
 
     def _in_active_window(self) -> bool:
         """True when HERE should be queried right now (local time)."""

@@ -106,6 +106,33 @@
       "refresh": {
         "name": "Refresh"
       }
+    },
+    "switch": {
+      "auto_refresh": {
+        "name": "Refresh automatically"
+      },
+      "weekdays_only": {
+        "name": "Weekdays only"
+      },
+      "include_roadworks": {
+        "name": "Count roadworks as incidents"
+      }
+    },
+    "number": {
+      "scan_interval": {
+        "name": "Refresh interval"
+      },
+      "delay_threshold": {
+        "name": "Disruption threshold"
+      }
+    },
+    "time": {
+      "active_from": {
+        "name": "Active from"
+      },
+      "active_until": {
+        "name": "Active until"
+      }
     }
   }
 }

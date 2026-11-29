@@ -1,0 +1,51 @@
+"""Switches for the on/off options."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+
+from . import HereRouteConfigEntry
+from .const import (
+    CONF_AUTO_REFRESH,
+    CONF_INCLUDE_ROADWORKS,
+    CONF_WEEKDAYS_ONLY,
+    DEFAULT_AUTO_REFRESH,
+    DEFAULT_INCLUDE_ROADWORKS,
+    DEFAULT_WEEKDAYS_ONLY,
+)
+from .coordinator import HereRouteCoordinator
+from .entity import HereOptionEntity
+
+
+SWITCHES = (
+    (CONF_AUTO_REFRESH, DEFAULT_AUTO_REFRESH),
+    (CONF_WEEKDAYS_ONLY, DEFAULT_WEEKDAYS_ONLY),
+    (CONF_INCLUDE_ROADWORKS, DEFAULT_INCLUDE_ROADWORKS),
+)
+
+
+async def async_setup_entry(
+    hass: HomeAssistant,
+    entry: HereRouteConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    coordinator = entry.runtime_data
+    async_add_entities(
+        OptionSwitch(coordinator, key, default) for key, default in SWITCHES
+    )
+
+
+class OptionSwitch(HereOptionEntity, SwitchEntity):
+    @property
+    def is_on(self) -> bool:
+        return bool(self._option_value)
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        self._set_option(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        self._set_option(False)

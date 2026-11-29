@@ -20,6 +20,10 @@ The built-in *HERE Travel Time* integration only gives you travel times. This in
 | `sensor.<name>_worst_incident_severity` | Sensor | none / low / minor / major / critical |
 | `sensor.<name>_last_update` | Sensor (diagnostic) | When HERE was last queried |
 
+### Settings as entities
+
+All options are also available as entities on each route's device (category *Configuration*): *Refresh automatically*, *Weekdays only* and *Count roadworks as incidents* (switches), *Refresh interval* and *Disruption threshold* (numbers), *Active from* and *Active until* (time). Changes apply immediately, without a reload and without a HERE request, so you can put them on a dashboard or change them from an automation. The **Configure** dialog edits the same values.
+
 ## Installation
 
 ### HACS (recommended)

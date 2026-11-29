@@ -14,7 +14,14 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .api import HereRouteClient
 from .coordinator import HereRouteCoordinator
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.BUTTON, Platform.SENSOR]
+PLATFORMS = [
+    Platform.BINARY_SENSOR,
+    Platform.BUTTON,
+    Platform.NUMBER,
+    Platform.SENSOR,
+    Platform.SWITCH,
+    Platform.TIME,
+]
 
 type HereRouteConfigEntry = ConfigEntry[HereRouteCoordinator]
 
@@ -32,8 +39,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: HereRouteConfigEntry) ->
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: HereRouteConfigEntry) -> None:
-    """Reload when options change (interval, window, threshold)."""
-    await hass.config_entries.async_reload(entry.entry_id)
+    """Apply changed options live (no reload, no HERE request)."""
+    entry.runtime_data.apply_options()
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: HereRouteConfigEntry) -> bool:

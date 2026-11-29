@@ -106,6 +106,33 @@
       "refresh": {
         "name": "Vernieuwen"
       }
+    },
+    "switch": {
+      "auto_refresh": {
+        "name": "Automatisch verversen"
+      },
+      "weekdays_only": {
+        "name": "Alleen weekdagen"
+      },
+      "include_roadworks": {
+        "name": "Wegenwerken als incident tellen"
+      }
+    },
+    "number": {
+      "scan_interval": {
+        "name": "Verversingsinterval"
+      },
+      "delay_threshold": {
+        "name": "Drempel voor verstoring"
+      }
+    },
+    "time": {
+      "active_from": {
+        "name": "Actief vanaf"
+      },
+      "active_until": {
+        "name": "Actief tot"
+      }
     }
   }
 }
