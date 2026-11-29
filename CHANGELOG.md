@@ -3,6 +3,11 @@
 All notable changes to this project will be documented in this file.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## Unreleased
+
+### Added
+- `scripts/test_alternatives.py`: check what alternative routes HERE returns for your trip, with labels, travel times, incidents and how much each alternative follows the same roads as the best route
+
 ## [0.5.0] - 2026-11-29
 
 ### Added

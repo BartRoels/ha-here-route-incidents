@@ -123,6 +123,12 @@ python3 scripts/test_route.py --origin 52.5308,13.3847 --destination 52.5264,13.
 
 Use your own coordinates. The script prints the travel time with and without traffic and every incident on the route. No coordinates or keys are stored in this repository.
 
+To see whether HERE offers useful alternative routes for your trip (different roads, not the same road a few metres apart), use the second script. It makes one request and compares the best route with up to two alternatives:
+
+```bash
+python3 scripts/test_alternatives.py --origin 52.5308,13.3847 --destination 52.5264,13.3686 --alternatives 2
+```
+
 ## Where are the incidents? Google Maps links
 
 HERE gives a position for each incident, not a street name. The integration turns these into Google Maps links, without any extra request to HERE or Google:
